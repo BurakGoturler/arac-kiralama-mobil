@@ -38,6 +38,10 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   int _activeImageIndex = 0;
   bool _isReserving = false;
 
+  /// Galeri kapanınca üst çubukta araç adı gösterilir.
+  final ScrollController _kaydirma = ScrollController();
+  bool _baslikGorunur = false;
+
   Vehicle get v => widget.vehicle;
 
   @override
@@ -45,6 +49,16 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     super.initState();
     _startDate = widget.startDate;
     _endDate = widget.endDate;
+    _kaydirma.addListener(() {
+      final gorunur = _kaydirma.offset > 260;
+      if (gorunur != _baslikGorunur) setState(() => _baslikGorunur = gorunur);
+    });
+  }
+
+  @override
+  void dispose() {
+    _kaydirma.dispose();
+    super.dispose();
   }
 
   int get _totalDays => _startDate != null && _endDate != null
@@ -249,30 +263,45 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surface,
       body: Stack(
         children: [
           CustomScrollView(
+            controller: _kaydirma,
             slivers: [
               _DetailSliverAppBar(
                 vehicle: v,
                 activeImageIndex: _activeImageIndex,
+                baslikGorunur: _baslikGorunur,
                 onImageChange: (i) => setState(() => _activeImageIndex = i),
               ),
               SliverToBoxAdapter(
-                child: Column(
-                  children: [
-                    _VehicleInfoSection(vehicle: v),
-                    _SpecsGridSection(vehicle: v),
-                    _FeaturesSection(vehicle: v),
-                    _DateSection(
-                      startDate: _startDate,
-                      endDate: _endDate,
-                      onSelectStart: () => _pickDate(isStart: true),
-                      onSelectEnd: () => _pickDate(isStart: false),
-                    ),
-                    const SizedBox(height: 160), // Alt çubuk için boşluk
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _VehicleInfoSection(vehicle: v),
+                      const SizedBox(height: 18),
+                      _FiyatKutulari(vehicle: v),
+                      const _Ayrac(),
+                      _SpecsGridSection(vehicle: v),
+                      if (v.features.isNotEmpty) ...[
+                        const _Ayrac(),
+                        _FeaturesSection(vehicle: v),
+                      ],
+                      const _Ayrac(),
+                      DateSelector(
+                        startDate: _startDate,
+                        endDate: _endDate,
+                        onSelectStart: () => _pickDate(isStart: true),
+                        onSelectEnd: () => _pickDate(isStart: false),
+                      ),
+                      const _Ayrac(),
+                      const _NasilCalisir(),
+                      const SizedBox(height: 150), // Alt çubuk için boşluk
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -299,40 +328,44 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
 class _DetailSliverAppBar extends StatelessWidget {
   final Vehicle vehicle;
   final int activeImageIndex;
+  final bool baslikGorunur;
   final void Function(int) onImageChange;
 
   const _DetailSliverAppBar({
     required this.vehicle,
     required this.activeImageIndex,
+    required this.baslikGorunur,
     required this.onImageChange,
   });
 
   @override
   Widget build(BuildContext context) {
+    final ustBosluk = MediaQuery.of(context).padding.top;
     return SliverAppBar(
-      expandedHeight: 300,
+      expandedHeight: 330 + ustBosluk * 0.3,
       pinned: true,
       stretch: false, // Olası jest çakışmalarını önlemek için false yapıldı
       backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      // Galeri kaydırılıp kapanınca araç adı başlıkta görünür; açıkken
+      // fotoğrafın üstünde yazı durmasın.
+      title: AnimatedOpacity(
+        opacity: baslikGorunur ? 1 : 0,
+        duration: const Duration(milliseconds: 180),
+        child: Text(
+          vehicle.fullName,
+          style: AppTextStyles.headingMedium,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
       leading: Padding(
         padding: const EdgeInsets.all(8),
-        child: GestureDetector(
+        child: _YuvarlakDugme(
+          simge: Icons.arrow_back_rounded,
+          ipucu: 'Geri',
+          golge: !baslikGorunur,
           onTap: () => Navigator.pop(context),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Icon(Icons.arrow_back_rounded,
-                color: AppColors.textPrimary, size: 20),
-          ),
         ),
       ),
       actions: [
@@ -354,12 +387,23 @@ class _DetailSliverAppBar extends StatelessWidget {
             // uygulama bozuk sanılır.
             if (vehicle.galleryPaths.isEmpty)
               Container(
-                color: AppColors.background,
-                child: const Center(
-                  child: Icon(
-                    Icons.directions_car,
-                    size: 72,
-                    color: AppColors.textMuted,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColors.primaryLight, AppColors.background],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.directions_car_rounded,
+                          size: 84,
+                          color: AppColors.primary.withValues(alpha: 0.35)),
+                      const SizedBox(height: 6),
+                      Text('Fotoğraf yakında', style: AppTextStyles.bodySmall),
+                    ],
                   ),
                 ),
               )
@@ -403,6 +447,7 @@ class _DetailSliverAppBar extends StatelessWidget {
                   );
                 },
               ),
+            // Üstte geri/favori düğmeleri, altta sayaç okunsun.
             Positioned.fill(
               child: IgnorePointer(
                 child: DecoratedBox(
@@ -410,40 +455,107 @@ class _DetailSliverAppBar extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.5, 1.0],
+                      stops: const [0, 0.25, 0.7, 1.0],
                       colors: [
+                        Colors.black.withValues(alpha: 0.25),
                         Colors.transparent,
-                        Colors.black.withValues(alpha: 0.4),
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.35),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
+            // Galerinin altındaki yuvarlak köşe: içerik, fotoğrafın
+            // üstüne binen beyaz bir kart gibi başlar (ana sayfadaki tarih
+            // kartıyla aynı dil). Sabit başlık sonraki içeriğin üstüne
+            // çizildiği için köşe içerikte değil burada.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: -1,
+              child: Container(
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+              ),
+            ),
             if (vehicle.galleryPaths.length > 1)
               Positioned(
-                bottom: 14,
-                left: 0,
-                right: 0,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(vehicle.galleryPaths.length, (i) {
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 250),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: activeImageIndex == i ? 18 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: activeImageIndex == i
-                            ? Colors.white
-                            : Colors.white.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    );
-                  }),
+                bottom: 40,
+                right: 16,
+                child: IgnorePointer(
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.photo_library_outlined,
+                            size: 13, color: Colors.white),
+                        const SizedBox(width: 5),
+                        Text(
+                          '${activeImageIndex + 1} / ${vehicle.galleryPaths.length}',
+                          style: AppTextStyles.caption.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Galerinin üstündeki beyaz yuvarlak düğme.
+class _YuvarlakDugme extends StatelessWidget {
+  final IconData simge;
+  final String ipucu;
+  final bool golge;
+  final VoidCallback onTap;
+
+  const _YuvarlakDugme({
+    required this.simge,
+    required this.ipucu,
+    required this.golge,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: ipucu,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: golge
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Icon(simge, color: AppColors.textPrimary, size: 20),
         ),
       ),
     );
@@ -557,29 +669,16 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  final Widget child;
-
-  const _SectionCard({required this.child});
+/// Bölümler arası ince çizgi. Eskiden her bölüm gölgeli ayrı bir karttı;
+/// gri zemin üstünde art arda dört kart, sayfayı form gibi gösteriyordu.
+class _Ayrac extends StatelessWidget {
+  const _Ayrac();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(AppConstants.paddingM,
-          AppConstants.paddingM, AppConstants.paddingM, 0),
-      padding: const EdgeInsets.all(AppConstants.paddingM),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppConstants.radiusL),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.cardShadow.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: child,
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 20),
+      child: Divider(height: 1, thickness: 1, color: AppColors.divider),
     );
   }
 }
@@ -591,86 +690,142 @@ class _VehicleInfoSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          AppHelpers.buyukHarf(vehicle.brand),
+          style: AppTextStyles.labelMedium.copyWith(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.6,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(vehicle.name, style: AppTextStyles.displayMedium),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Etiket(metin: vehicle.category),
+            if (vehicle.year > 0) _Etiket(metin: '${vehicle.year} model'),
+            _Etiket(
+              metin: vehicle.isAvailable ? 'Müsait' : 'Kiralamaya kapalı',
+              simge: vehicle.isAvailable
+                  ? Icons.check_circle_rounded
+                  : Icons.block_rounded,
+              renk: vehicle.isAvailable ? AppColors.success : AppColors.error,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Etiket extends StatelessWidget {
+  final String metin;
+  final IconData? simge;
+  final Color? renk;
+
+  const _Etiket({required this.metin, this.simge, this.renk});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = renk ?? AppColors.textSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: renk == null ? AppColors.inputFill : r.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (simge != null) ...[
+            Icon(simge, size: 13, color: r),
+            const SizedBox(width: 4),
+          ],
+          Text(metin,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: r,
+                fontWeight: FontWeight.w700,
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+/// Günlük / Aylık / Yıllık fiyatlar yan yana. Tanımsız tür "Teklif alın"
+/// yazar; başka bir fiyattan hesaplanmaz (bkz. Vehicle.fiyat).
+class _FiyatKutulari extends StatelessWidget {
+  final Vehicle vehicle;
+
+  const _FiyatKutulari({required this.vehicle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final tur in FiyatTuru.values) ...[
+          if (tur != FiyatTuru.gunluk) const SizedBox(width: 8),
+          Expanded(
+            child: _FiyatKutusu(
+              etiket: tur.etiket,
+              fiyat: vehicle.fiyat(tur),
+              vurgulu: tur == FiyatTuru.gunluk,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _FiyatKutusu extends StatelessWidget {
+  final String etiket;
+  final double fiyat;
+  final bool vurgulu;
+
+  const _FiyatKutusu({
+    required this.etiket,
+    required this.fiyat,
+    required this.vurgulu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tanimli = fiyat > 0;
+    final yaziRengi = vurgulu ? Colors.white : AppColors.textPrimary;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 12),
+      decoration: BoxDecoration(
+        color: vurgulu ? AppColors.primary : AppColors.inputFill,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppHelpers.buyukHarf(vehicle.brand),
-                      style: AppTextStyles.labelMedium.copyWith(
-                        color: AppColors.primary,
-                        letterSpacing: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(vehicle.name, style: AppTextStyles.displayMedium),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: AppColors.background,
-                            borderRadius:
-                                BorderRadius.circular(AppConstants.radiusS),
-                          ),
-                          child: Text(vehicle.category,
-                              style: AppTextStyles.bodySmall
-                                  .copyWith(fontWeight: FontWeight.w600)),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${vehicle.year}',
-                          style: AppTextStyles.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    AppHelpers.formatPrice(vehicle.dailyPrice),
-                    style: AppTextStyles.price,
-                  ),
-                  Text(
-                    '/ gün',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                  for (final tur in [FiyatTuru.aylik, FiyatTuru.yillik])
-                    if (vehicle.fiyat(tur) > 0) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          '${tur.etiket} ${AppHelpers.formatPrice(vehicle.fiyat(tur))}',
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                ],
-              ),
-            ],
+          Text(etiket,
+              style: AppTextStyles.caption.copyWith(
+                color: vurgulu
+                    ? Colors.white.withValues(alpha: 0.8)
+                    : AppColors.textSecondary,
+                fontWeight: FontWeight.w700,
+              )),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              tanimli ? AppHelpers.formatPrice(fiyat) : 'Teklif alın',
+              style: tanimli
+                  ? AppTextStyles.priceSmall.copyWith(color: yaziRengi)
+                  : AppTextStyles.bodyMedium
+                      .copyWith(color: yaziRengi, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -703,31 +858,31 @@ class _SpecsGridSection extends StatelessWidget {
           label: 'Yakıt',
           value: vehicle.fuelType),
       _SpecItem(
-          icon: Icons.people_rounded,
+          icon: Icons.airline_seat_recline_normal_rounded,
           label: 'Koltuk',
-          value: '${vehicle.seats} koltuk'),
+          value: vehicle.seats > 0 ? '${vehicle.seats} kişilik' : ''),
       _SpecItem(
           icon: Icons.speed_rounded, label: 'Motor', value: vehicle.engineSize),
     ].where((s) => s.value.trim().isNotEmpty).toList();
 
-    return _SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Özellikler', style: AppTextStyles.headingMedium),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: specs
-                .map((s) => SizedBox(
-                      width: (MediaQuery.of(context).size.width - 80) / 2,
-                      child: _SpecGridCell(spec: s),
-                    ))
-                .toList(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Özellikler', style: AppTextStyles.headingMedium),
+        const SizedBox(height: 14),
+        // Değer iki satıra inen hücre varsa diğerleri de aynı boyda kalsın.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < specs.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _SpecGridCell(spec: specs[i])),
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -749,33 +904,35 @@ class _SpecGridCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(AppConstants.radiusM),
+        border: Border.all(color: AppColors.inputBorder),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Icon(spec.icon, size: 18, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(spec.label, style: AppTextStyles.caption),
-                Text(
-                  spec.value,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+          Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: AppColors.primaryLight,
+              shape: BoxShape.circle,
             ),
+            child: Icon(spec.icon, size: 18, color: AppColors.primary),
           ),
+          const SizedBox(height: 8),
+          Text(
+            spec.value,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
+          Text(spec.label,
+              style: AppTextStyles.caption, textAlign: TextAlign.center),
         ],
       ),
     );
@@ -789,71 +946,116 @@ class _FeaturesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Ekipmanlar', style: AppTextStyles.headingMedium),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: vehicle.features
-                .map(
-                  (f) => Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(AppConstants.radiusS),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.check_circle_rounded,
-                            size: 13, color: AppColors.primary),
-                        const SizedBox(width: 5),
-                        Text(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Ekipmanlar', style: AppTextStyles.headingMedium),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: vehicle.features
+              .map(
+                (f) => Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.inputFill,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.check_rounded,
+                          size: 15, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      // Panelden tek satırda uzun metin girilebiliyor;
+                      // Flexible olmadan çip ekran dışına taşıyordu.
+                      Flexible(
+                        child: Text(
                           f,
                           style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.primary,
+                            color: AppColors.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                )
-                .toList(),
-          ),
-        ],
-      ),
+                ),
+              )
+              .toList(),
+        ),
+      ],
     );
   }
 }
 
-class _DateSection extends StatelessWidget {
-  final DateTime? startDate;
-  final DateTime? endDate;
-  final VoidCallback onSelectStart;
-  final VoidCallback onSelectEnd;
-
-  const _DateSection({
-    required this.startDate,
-    required this.endDate,
-    required this.onSelectStart,
-    required this.onSelectEnd,
-  });
+/// Kiralamanın üç adımı. Müşteri rezervasyonun uygulama içinde
+/// tamamlanmadığını, talebin WhatsApp'tan gittiğini baştan bilsin.
+class _NasilCalisir extends StatelessWidget {
+  const _NasilCalisir();
 
   @override
   Widget build(BuildContext context) {
-    return _SectionCard(
-      child: DateSelector(
-        startDate: startDate,
-        endDate: endDate,
-        onSelectStart: onSelectStart,
-        onSelectEnd: onSelectEnd,
+    const adimlar = [
+      (
+        Icons.event_available_rounded,
+        'Tarihleri seçin',
+        'Alış ve teslim gününü belirleyin.'
       ),
+      (
+        Icons.chat_rounded,
+        'WhatsApp\'tan talep gönderin',
+        'Bilgileriniz mesaja hazır eklenir, siz yalnızca gönderirsiniz.'
+      ),
+      (
+        Icons.key_rounded,
+        'Aracınızı teslim alın',
+        'Sözleşme, kimlik ve ehliyetinizle teslimde yapılır.'
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Nasıl kiralarım?', style: AppTextStyles.headingMedium),
+        const SizedBox(height: 14),
+        for (var i = 0; i < adimlar.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == adimlar.length - 1 ? 0 : 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: i == 1
+                        ? AppColors.whatsapp.withValues(alpha: 0.12)
+                        : AppColors.primaryLight,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(adimlar[i].$1,
+                      size: 18,
+                      color:
+                          i == 1 ? AppColors.whatsappDark : AppColors.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(adimlar[i].$2,
+                          style: AppTextStyles.bodyLarge
+                              .copyWith(fontWeight: FontWeight.w700)),
+                      Text(adimlar[i].$3, style: AppTextStyles.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -877,18 +1079,36 @@ class _ReservationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gunlukTanimli = vehicle.dailyPrice > 0;
+    final toplamVar = canReserve && totalDays > 0 && gunlukTanimli;
+
+    final String ustSatir;
+    final String anaSatir;
+    if (toplamVar) {
+      ustSatir =
+          '$totalDays gün · ${AppHelpers.formatPrice(vehicle.dailyPrice)} × $totalDays';
+      anaSatir = AppHelpers.formatPrice(totalPrice);
+    } else if (gunlukTanimli) {
+      ustSatir = 'Günlük';
+      anaSatir = AppHelpers.formatPrice(vehicle.dailyPrice);
+    } else {
+      ustSatir = 'Fiyat';
+      anaSatir = 'Teklif alın';
+    }
+
     return Container(
       padding: EdgeInsets.fromLTRB(
-        AppConstants.paddingM,
-        AppConstants.paddingM,
-        AppConstants.paddingM,
-        MediaQuery.of(context).padding.bottom + AppConstants.paddingM,
+        20,
+        14,
+        16,
+        MediaQuery.of(context).padding.bottom + 14,
       ),
       decoration: BoxDecoration(
         color: AppColors.surface,
+        border: const Border(top: BorderSide(color: AppColors.divider)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, -4),
           ),
@@ -897,47 +1117,63 @@ class _ReservationBar extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (canReserve && totalDays > 0) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
+          Row(
+            children: [
+              Expanded(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '$totalDays ${totalDays == 1 ? 'gün' : 'gün'} için toplam',
-                      style: AppTextStyles.bodySmall,
-                    ),
-                    Text(
-                      AppHelpers.formatPrice(totalPrice),
-                      style: AppTextStyles.price.copyWith(fontSize: 22),
+                    Text(ustSatir,
+                        style: AppTextStyles.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(anaSatir,
+                          style: AppTextStyles.price.copyWith(fontSize: 22)),
                     ),
                   ],
                 ),
-                Text(
-                  '${AppHelpers.formatPrice(vehicle.dailyPrice)} × $totalDays',
-                  style: AppTextStyles.bodyMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-          PrimaryButton(
-            label: AppConstants.reserveButtonLabel,
-            icon: Icons.message_rounded,
-            variant: PrimaryButtonVariant.whatsapp,
-            isLoading: isReserving,
-            onTap: canReserve ? onReserve : null,
+              ),
+              const SizedBox(width: 12),
+              PrimaryButton(
+                label: 'WhatsApp ile Kirala',
+                icon: Icons.chat_rounded,
+                variant: PrimaryButtonVariant.whatsapp,
+                isFullWidth: false,
+                height: 52,
+                isLoading: isReserving,
+                onTap: canReserve ? onReserve : null,
+              ),
+            ],
           ),
           if (!canReserve) ...[
             const SizedBox(height: 8),
-            Text(
-              vehicle.isAvailable
-                  ? 'Devam etmek için tarih seçin'
-                  : 'Bu araç şu an kiralamaya kapalı',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textMuted,
-              ),
+            Row(
+              children: [
+                Icon(
+                  vehicle.isAvailable
+                      ? Icons.info_outline_rounded
+                      : Icons.block_rounded,
+                  size: 14,
+                  color: vehicle.isAvailable
+                      ? AppColors.textMuted
+                      : AppColors.error,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  vehicle.isAvailable
+                      ? 'Devam etmek için kiralama tarihlerini seçin'
+                      : 'Bu araç şu an kiralamaya kapalı',
+                  style: AppTextStyles.caption.copyWith(
+                    color: vehicle.isAvailable
+                        ? AppColors.textMuted
+                        : AppColors.error,
+                  ),
+                ),
+              ],
             ),
           ],
         ],

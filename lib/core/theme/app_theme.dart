@@ -26,6 +26,8 @@ class AppColors {
 
   // Utility
   static const Color divider = Color(0xFFEEF0F4);
+  static const Color inputFill = Color(0xFFF4F6F9);
+  static const Color inputBorder = Color(0xFFE6E9EF);
   static const Color cardShadow = Color(0xFF000000);
   static const Color error = Color(0xFFD93025);
   static const Color success = Color(0xFF1B8A4C);
@@ -42,36 +44,37 @@ class AppTextStyles {
   // bağlantı yavaşken metinler önce başka fontla çizilip sonra değişiyordu.
   static const String jakarta = 'PlusJakartaSans';
 
-  /// DM Serif'te ₺ işareti yok; fiyatlarda Plus Jakarta'ya düşülür.
-  static const String serif = 'DMSerifDisplay';
+  // 07.10.2026 — Başlıklar ve fiyatlar da Plus Jakarta Sans. DM Serif
+  // Display kaldırıldı: sektördeki kiralama uygulamaları tek bir sans-serif
+  // aile kullanıyor, serif başlık ilan sitesi / dergi hissi veriyordu ve
+  // DM Serif'te ₺ işareti olmadığından fiyatlar iki fontla çiziliyordu.
+  // Hiyerarşi artık ağırlık (800/700) ve sıkı harf aralığıyla kuruluyor.
 
   static TextStyle get displayLarge => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 36,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
     height: 1.15,
-    letterSpacing: -0.5,
+    letterSpacing: -0.8,
   );
 
   static TextStyle get displayMedium => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 28,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 25,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
     height: 1.2,
-    letterSpacing: -0.3,
+    letterSpacing: -0.6,
   );
 
   static TextStyle get headingLarge => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 22,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
     height: 1.3,
+    letterSpacing: -0.4,
   );
 
   static TextStyle get headingMedium => TextStyle(
@@ -125,20 +128,20 @@ class AppTextStyles {
   );
 
   static TextStyle get price => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 26,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
     color: AppColors.primary,
     height: 1.1,
+    letterSpacing: -0.6,
   );
 
   static TextStyle get priceSmall => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 18,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
     color: AppColors.primary,
+    letterSpacing: -0.3,
   );
 
   static TextStyle get caption => TextStyle(
@@ -150,12 +153,11 @@ class AppTextStyles {
   );
 
   static TextStyle get appBarTitle => TextStyle(
-    fontFamily: serif,
-    fontFamilyFallback: const [jakarta],
-    fontSize: 24,
-    fontWeight: FontWeight.w400,
+    fontFamily: jakarta,
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
     color: AppColors.textPrimary,
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   );
 }
 
@@ -211,6 +213,65 @@ class AppTheme {
         titleTextStyle: AppTextStyles.appBarTitle,
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
         centerTitle: false,
+      ),
+
+      // Form alanları: kenarlıksız, açık gri dolgulu, odakta mavi çerçeve.
+      // Giriş/üyelik ekranları için tasarlandı; tema düzeyinde olduğu için
+      // profil ve yönetim formları da aynı görünümü alır (açıkça kenarlık
+      // veren alanlarda yalnızca odak/normal çerçeveler değişir).
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.inputFill,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        labelStyle: const TextStyle(
+            fontFamily: AppTextStyles.jakarta,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: AppColors.textSecondary),
+        floatingLabelStyle: const TextStyle(
+            fontFamily: AppTextStyles.jakarta,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primary),
+        hintStyle: const TextStyle(
+            fontFamily: AppTextStyles.jakarta,
+            fontSize: 14,
+            color: AppColors.textMuted),
+        prefixIconColor: WidgetStateColor.resolveWith((s) =>
+            s.contains(WidgetState.focused)
+                ? AppColors.primary
+                : AppColors.textMuted),
+        suffixIconColor: AppColors.textMuted,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.inputBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.6),
+        ),
+      ),
+
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.primary,
+          textStyle: const TextStyle(
+              fontFamily: AppTextStyles.jakarta,
+              fontSize: 14,
+              fontWeight: FontWeight.w700),
+        ),
       ),
 
       bottomSheetTheme: const BottomSheetThemeData(

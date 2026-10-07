@@ -5,9 +5,9 @@ import 'package:car_rental_mvp/ui/screens/ana_kabuk.dart';
 import 'package:car_rental_mvp/ui/screens/admin/admin_dashboard_screen.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/navigation/app_page_route.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/giris_kabugu.dart';
 import '../../widgets/primary_button.dart';
 
 class EmailVerificationScreen extends StatefulWidget {
@@ -205,78 +205,113 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   Widget build(BuildContext context) {
     final email = _authService.currentUser?.email ?? '';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('E-posta Doğrulama'),
-        automaticallyImplyLeading: false,
+    return GirisKabugu(
+      geriDugmesi: false,
+      baslik: const GirisBasligi(
+        baslik: 'Son bir adım',
+        aciklama: 'E-postanızı doğrulayın, hesabınız kullanıma hazır olsun.',
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(AppConstants.paddingL),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      icerik: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: AppColors.primaryLight,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.mark_email_unread_outlined,
+                  size: 34, color: AppColors.primary),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text('E-postanızı doğrulayın',
+              style: AppTextStyles.headingLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              style: AppTextStyles.bodyMedium,
               children: [
-                const Icon(Icons.mark_email_unread_rounded,
-                    size: 80, color: AppColors.primary),
-                const SizedBox(height: 24),
-                Text('E-postanızı Doğrulayın',
-                    style: AppTextStyles.headingLarge,
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                Text(
-                  '$email\nadresine bir doğrulama bağlantısı gönderdik. '
-                      'Lütfen mailinizi kontrol edip bağlantıya tıklayın.',
-                  style: AppTextStyles.bodyMedium,
-                  textAlign: TextAlign.center,
+                TextSpan(
+                  text: email,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  'Doğrulama tamamlandığında otomatik olarak yönlendirileceksiniz.',
-                  style: AppTextStyles.caption.copyWith(color: AppColors.textMuted),
-                  textAlign: TextAlign.center,
+                const TextSpan(
+                  text: ' adresine bir doğrulama bağlantısı gönderdik. '
+                      'Postanızdaki bağlantıya dokunun; gelmediyse '
+                      'İstenmeyen (Spam) klasörüne bakın.',
                 ),
-                const SizedBox(height: 32),
-                PrimaryButton(
-                  label: _canResend
-                      ? 'Maili Tekrar Gönder'
-                      : 'Tekrar Gönder ($_resendCooldown sn)',
-                  icon: Icons.refresh_rounded,
-                  onTap: _canResend ? _resendEmail : null,
+              ],
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.inputFill,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: AppColors.primary),
                 ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: _logout,
-                  child: const Text('Çıkış Yap'),
-                ),
-
-                // ── Hesabı sil ──
-                //
-                // Bu ekran bir çıkmaz olabilir: giriş akışı, e-postası
-                // doğrulanmamış kullanıcıyı her seferinde buraya gönderir.
-                // Silme seçeneği yalnızca profil ekranındayken, oraya
-                // ulaşamayan kullanıcı hesabını silemiyor, verisini
-                // göremiyor ve KVKK m.7 haklarını uygulama içinden hiç
-                // kullanamıyordu — üstelik adı, soyadı, telefonu ve
-                // e-postası veritabanında duruyordu. App Store Guideline
-                // 5.1.1(v) de silme yolunun erişilebilir olmasını şart
-                // koşar. Bu yüzden silme buraya da konuldu.
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: _isDeleting ? null : _hesabiSil,
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    _isDeleting ? 'Siliniyor...' : 'Hesabımı Sil',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.error,
-                    ),
+                    'Doğrulama tamamlanınca otomatik olarak devam edeceksiniz.',
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.textSecondary),
                   ),
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 20),
+          PrimaryButton(
+            label: _canResend
+                ? 'Postayı Tekrar Gönder'
+                : 'Tekrar Gönder ($_resendCooldown sn)',
+            icon: Icons.refresh_rounded,
+            onTap: _canResend ? _resendEmail : null,
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: _logout,
+            child: const Text('Çıkış yap'),
+          ),
+
+          // ── Hesabı sil ──
+          //
+          // Bu ekran bir çıkmaz olabilir: giriş akışı, e-postası
+          // doğrulanmamış kullanıcıyı her seferinde buraya gönderir.
+          // Silme seçeneği yalnızca profil ekranındayken, oraya
+          // ulaşamayan kullanıcı hesabını silemiyor, verisini
+          // göremiyor ve KVKK m.7 haklarını uygulama içinden hiç
+          // kullanamıyordu — üstelik adı, soyadı, telefonu ve
+          // e-postası veritabanında duruyordu. App Store Guideline
+          // 5.1.1(v) de silme yolunun erişilebilir olmasını şart
+          // koşar. Bu yüzden silme buraya da konuldu.
+          TextButton(
+            onPressed: _isDeleting ? null : _hesabiSil,
+            child: Text(
+              _isDeleting ? 'Siliniyor...' : 'Hesabımı sil',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

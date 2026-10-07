@@ -8,10 +8,16 @@ import '../../../core/constants/legal_texts.dart';
 import '../../../core/navigation/app_page_route.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
+import '../../widgets/giris_kabugu.dart';
 import '../../widgets/primary_button.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  /// Giriş ekranından açıldıysa "Giriş yapın" geri döner; aksi hâlde
+  /// (misafir kartından) giriş ekranını açar.
+  final bool giristenGeldi;
+
+  const RegisterScreen({super.key, this.giristenGeldi = false});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -118,200 +124,230 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
+  /// Giriş ekranından gelindiyse ona dön; başka yerden (misafir kartı)
+  /// gelindiyse giriş ekranını aç.
+  void _giriseGit() {
+    if (widget.giristenGeldi) {
+      Navigator.of(context).pop();
+    } else {
+      context.sayfayiDegistir(const LoginScreen());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Üye Ol')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppConstants.paddingL),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+    return GirisKabugu(
+      baslik: const GirisBasligi(
+        baslik: 'Hesap oluşturun',
+        aciklama: 'Bir dakikada üye olun; rezervasyon bilgileriniz '
+            'her seferinde hazır olsun.',
+      ),
+      icerik: AutofillGroup(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Üye ol', style: AppTextStyles.headingLarge),
+              const SizedBox(height: 4),
+              Text('Bilgileriniz yalnızca rezervasyon talebinizde kullanılır.',
+                  style: AppTextStyles.bodyMedium),
+              const SizedBox(height: 20),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 12),
-                  Text('Yeni Hesap Oluştur',
-                      style: AppTextStyles.headingLarge,
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'İsim',
-                            prefixIcon: Icon(Icons.person_outline),
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Gerekli' : null,
-                        ),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.givenName],
+                      decoration: const InputDecoration(
+                        labelText: 'Ad',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _surnameController,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Soyisim',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (v) =>
+                      validator: (v) =>
                           v == null || v.trim().isEmpty ? 'Gerekli' : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 11,
-                    decoration: const InputDecoration(
-                      labelText: 'Telefon (05XXXXXXXXX)',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      counterText: '',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Gerekli';
-                      if (v.length < 10) return 'Geçersiz numara';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'E-posta',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Gerekli';
-                      if (!v.contains('@')) return 'Geçersiz e-posta';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Şifre (en az 8 karakter, harf ve rakam)',
-                      prefixIcon: Icon(Icons.lock_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: AppHelpers.sifreKontrol,
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: _passwordConfirmController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Şifre Tekrar',
-                      prefixIcon: Icon(Icons.lock_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) =>
-                    v == null || v.isEmpty ? 'Gerekli' : null,
-                  ),
-
-                  const SizedBox(height: 20),
-                  const Divider(),
-                  const SizedBox(height: 4),
-
-                  // ── Zorunlu: Aydınlatma Metni okundu (geri bildirim) ──
-                  // Onay/rıza DEĞİL; Kurul 2026/347 ilke kararı gereği yalnızca
-                  // okunduğu bildirilir ve sözleşme kabulünden ayrı tutulur.
-                  _OnayKutusu(
-                    deger: _aydinlatmaOkundu,
-                    onDegisti: (v) => setState(() => _aydinlatmaOkundu = v),
-                    zorunlu: true,
-                    icerik: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _MetinBaglantisi(
-                          etiket: 'Aydınlatma Metni',
-                          ekran: LegalDocumentScreen.aydinlatma(),
-                        ),
-                        Text("'ni okudum.", style: AppTextStyles.bodySmall),
-                      ],
                     ),
                   ),
-
-                  // ── Zorunlu: Kullanım Koşulları kabulü ──
-                  _OnayKutusu(
-                    deger: _sozlesmeOnayi,
-                    onDegisti: (v) => setState(() => _sozlesmeOnayi = v),
-                    zorunlu: true,
-                    icerik: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        _MetinBaglantisi(
-                          etiket: 'Kullanım Koşulları',
-                          ekran: LegalDocumentScreen.kullanimKosullari(),
-                        ),
-                        Text("'nı okudum ve kabul ediyorum.",
-                            style: AppTextStyles.bodySmall),
-                      ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _surnameController,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.familyName],
+                      decoration: const InputDecoration(labelText: 'Soyad'),
+                      validator: (v) =>
+                          v == null || v.trim().isEmpty ? 'Gerekli' : null,
                     ),
                   ),
-
-                  // ── İsteğe bağlı onay: kampanya iletişimi ──
-                  _OnayKutusu(
-                    deger: _kampanyaOnayi,
-                    onDegisti: (v) => setState(() => _kampanyaOnayi = v),
-                    zorunlu: false,
-                    icerik: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(LegalTexts.kampanyaOnayMetni,
-                            style: AppTextStyles.bodySmall),
-                        const SizedBox(height: 2),
-                        _MetinBaglantisi(
-                          etiket: 'Açık Rıza Metni',
-                          ekran: LegalDocumentScreen.acikRiza(),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          LegalTexts.kampanyaOnayAciklama,
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  if (_errorMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Text(_errorMessage!,
-                        style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-                        textAlign: TextAlign.center),
-                  ],
-                  const SizedBox(height: 20),
-
-                  PrimaryButton(
-                    label: 'Üye Ol',
-                    icon: Icons.person_add_rounded,
-                    isLoading: _isLoading,
-                    onTap: _isLoading ? null : _register,
-                  ),
-                  const SizedBox(height: 24),
                 ],
               ),
-            ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                maxLength: 11,
+                decoration: const InputDecoration(
+                  labelText: 'Cep telefonu',
+                  hintText: '05XXXXXXXXX',
+                  prefixIcon: Icon(Icons.phone_iphone_rounded),
+                  counterText: '',
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Gerekli';
+                  if (v.length < 10) return 'Geçersiz numara';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+
+              TextFormField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: 'E-posta',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Gerekli';
+                  if (!v.contains('@')) return 'Geçersiz e-posta';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+
+              SifreAlani(
+                kontrolcu: _passwordController,
+                eylem: TextInputAction.next,
+                otomatikDoldurma: const [AutofillHints.newPassword],
+                dogrulayici: AppHelpers.sifreKontrol,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text('En az 8 karakter; harf ve rakam içermeli.',
+                    style: AppTextStyles.caption),
+              ),
+              const SizedBox(height: 12),
+
+              SifreAlani(
+                kontrolcu: _passwordConfirmController,
+                etiket: 'Şifre (tekrar)',
+                otomatikDoldurma: const [AutofillHints.newPassword],
+                dogrulayici: (v) => v == null || v.isEmpty ? 'Gerekli' : null,
+              ),
+
+              const SizedBox(height: 20),
+
+              // ── Onaylar ──
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+                decoration: BoxDecoration(
+                  color: AppColors.inputFill,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Zorunlu: Aydınlatma Metni okundu (geri bildirim) ──
+                    // Onay/rıza DEĞİL; Kurul 2026/347 ilke kararı gereği
+                    // yalnızca okunduğu bildirilir ve sözleşme kabulünden
+                    // ayrı tutulur.
+                    _OnayKutusu(
+                      deger: _aydinlatmaOkundu,
+                      onDegisti: (v) => setState(() => _aydinlatmaOkundu = v),
+                      zorunlu: true,
+                      icerik: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _MetinBaglantisi(
+                            etiket: 'Aydınlatma Metni',
+                            ekran: LegalDocumentScreen.aydinlatma(),
+                          ),
+                          Text("'ni okudum.", style: AppTextStyles.bodySmall),
+                        ],
+                      ),
+                    ),
+
+                    // ── Zorunlu: Kullanım Koşulları kabulü ──
+                    _OnayKutusu(
+                      deger: _sozlesmeOnayi,
+                      onDegisti: (v) => setState(() => _sozlesmeOnayi = v),
+                      zorunlu: true,
+                      icerik: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _MetinBaglantisi(
+                            etiket: 'Kullanım Koşulları',
+                            ekran: LegalDocumentScreen.kullanimKosullari(),
+                          ),
+                          Text("'nı okudum ve kabul ediyorum.",
+                              style: AppTextStyles.bodySmall),
+                        ],
+                      ),
+                    ),
+
+                    const Divider(height: 14, color: AppColors.inputBorder),
+
+                    // ── İsteğe bağlı onay: kampanya iletişimi ──
+                    _OnayKutusu(
+                      deger: _kampanyaOnayi,
+                      onDegisti: (v) => setState(() => _kampanyaOnayi = v),
+                      zorunlu: false,
+                      icerik: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(LegalTexts.kampanyaOnayMetni,
+                              style: AppTextStyles.bodySmall),
+                          const SizedBox(height: 2),
+                          _MetinBaglantisi(
+                            etiket: 'Açık Rıza Metni',
+                            ekran: LegalDocumentScreen.acikRiza(),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            LegalTexts.kampanyaOnayAciklama,
+                            style: AppTextStyles.caption
+                                .copyWith(color: AppColors.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 14),
+                GirisHataKutusu(mesaj: _errorMessage!),
+              ],
+              const SizedBox(height: 20),
+
+              PrimaryButton(
+                label: 'Üye Ol',
+                isLoading: _isLoading,
+                onTap: _isLoading ? null : _register,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Zaten üye misiniz?', style: AppTextStyles.bodyMedium),
+                  TextButton(
+                    onPressed: _giriseGit,
+                    child: const Text('Giriş yapın'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -351,6 +387,10 @@ class _OnayKutusu extends StatelessWidget {
                 value: deger,
                 onChanged: (v) => onDegisti(v ?? false),
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(5)),
+                side: const BorderSide(
+                    color: AppColors.textMuted, width: 1.5),
               ),
             ),
             const SizedBox(width: 8),

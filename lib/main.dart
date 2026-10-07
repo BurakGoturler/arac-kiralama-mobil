@@ -7,6 +7,7 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'core/navigation/klavye_gozlemcisi.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -97,6 +98,9 @@ class MyApp extends StatelessWidget {
       ],
       supportedLocales: const [Locale('tr', 'TR')],
       locale: const Locale('tr', 'TR'),
+      // Sayfa/pencere açılırken klavyeyi kapatır; dönüşte kendiliğinden
+      // yeniden açılmasını önler (bkz. KlavyeKapatanGozlemci).
+      navigatorObservers: [KlavyeKapatanGozlemci()],
       home: const SplashScreen(),
     );
   }

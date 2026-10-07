@@ -220,10 +220,12 @@ class _SplashScreenState extends State<SplashScreen>
                   opacity: _logoFade,
                   child: ScaleTransition(
                     scale: _logoScale,
+                    // Beyaz işaret: logo.png'nin opak açık gri zemini mavi
+                    // ekranda gri bir kutu olarak görünüyordu.
                     child: Image.asset(
-                      'assets/images/logo.png',
-                      width: 120,
-                      height: 120,
+                      'assets/images/logo_isaret_beyaz.png',
+                      width: 112,
+                      height: 112,
                     ),
                   ),
                 ),
@@ -238,7 +240,9 @@ class _SplashScreenState extends State<SplashScreen>
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 32,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ),

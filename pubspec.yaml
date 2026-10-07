@@ -33,6 +33,8 @@ dependencies:
   # App Check kurulmadığında Firestore/Storage her istekte
   # "No AppCheckProvider installed" uyarısı basar ve yer tutucu token gönderir.
   firebase_app_check: ^0.3.2
+  # Giriş ekranlarının arkasındaki sessiz, döngülü tanıtım videosu.
+  video_player: ^2.11.1
 
 dev_dependencies:
   flutter_test:
@@ -43,9 +45,12 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/logo.png"
+  # logo.png'nin 3/4'ü boşluk ve gölgeydi; simge ana ekranda küçük
+  # görünüyordu. İkon artık kırpılmış işaretten üretiliyor.
+  image_path: "assets/images/logo_ikon.png"
+  remove_alpha_ios: true
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: "assets/images/logo.png"
+  adaptive_icon_foreground: "assets/images/logo_ikon_on.png"
 
 flutter:
   uses-material-design: true
@@ -54,11 +59,24 @@ flutter:
   # 25 araç fotoğrafını (~12 MB) uygulamaya gereksiz yere ekliyordu.
   # Dosyalar diskte duruyor, yalnızca pakete dahil edilmiyorlar.
   assets:
-    - assets/images/logo.png
-    - assets/images/logo-uzun.png
+    # Kırpılmış, şeffaf zeminli işaret. logo.png'de işaret görselin
+    # yalnızca ortasındaydı (etrafı boşluk ve gölge), her yerde küçük
+    # görünüyordu. Beyaz sürüm koyu zeminler (video, mavi başlık) için.
+    - assets/images/logo_isaret.png
+    - assets/images/logo_isaret_beyaz.png
+    # Giriş ekranlarının arka planı (Mixkit lisansı, sessiz, 576×720,
+    # ~690 KB, 15 sn). Kapak karesi video yüklenene kadar gösterilir.
+    - assets/video/giris_arkaplan.mp4
+    - assets/video/giris_arkaplan_kapak.jpg
 
   # Yazı tipleri pakete gömülü (SIL Open Font License). Ağırlıklar
   # kodda kullanılanlarla sınırlı.
+  #
+  # 07.10.2026 — DM Serif Display kaldırıldı; başlık ve fiyatlar da
+  # Plus Jakarta Sans. Sektördeki uygulamalar (Sixt, Turo, Getaround,
+  # Enterprise) tek bir sans-serif aile kullanıyor; serif
+  # başlıklar ayrıca ₺ işaretini içermediği için fiyatlarda iki fontu
+  # yan yana çiziyordu.
   fonts:
     - family: PlusJakartaSans
       fonts:
@@ -72,6 +90,3 @@ flutter:
           weight: 700
         - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
           weight: 800
-    - family: DMSerifDisplay
-      fonts:
-        - asset: assets/fonts/DMSerifDisplay-Regular.ttf

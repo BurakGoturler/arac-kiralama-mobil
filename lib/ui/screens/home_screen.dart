@@ -20,6 +20,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/navigation/app_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
+import '../../core/navigation/klavye_gozlemcisi.dart';
 
 /// Ana sayfa sekmesi (AnaKabuk içinde).
 class HomeScreen extends StatefulWidget {
@@ -207,6 +208,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       !snapshot.hasData;
 
               return CustomScrollView(
+                // Liste kaydırılınca klavye kapanır.
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
                   // Durum çubuğunun arkasında sabit mavi şerit. Olmadan,
                   // aşağı kaydırınca mavi alan yukarı gidiyor ve beyaz saat/
@@ -397,15 +401,27 @@ class _Karsilama extends StatelessWidget {
                   children: [
                     Row(
                       children: [
+                        // logo.png'de işaret görselin ortasında küçük bir
+                        // alandı (çevresi boşluk ve gölge); 40 px'lik
+                        // kutuda ~15 px'e düşüyordu. Kırpılmış işaret
+                        // kutuyu dolduruyor.
                         Container(
-                          width: 40,
-                          height: 40,
-                          padding: const EdgeInsets.all(5),
+                          width: 46,
+                          height: 46,
+                          padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.15),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: Image.asset('assets/images/logo.png'),
+                          child:
+                              Image.asset('assets/images/logo_isaret.png'),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -562,6 +578,9 @@ class _AramaKutusu extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
+              // Kutunun dışına dokununca klavye kapanır (mobilde Flutter
+              // bunu varsayılan olarak yapmıyor).
+              onTapOutside: (_) => KlavyeKapatanGozlemci.odagiBirak(),
               controller: kontrolcu,
               onChanged: onArama,
               textInputAction: TextInputAction.search,
@@ -569,7 +588,13 @@ class _AramaKutusu extends StatelessWidget {
                 hintText: 'Marka veya model ara',
                 hintStyle: AppTextStyles.bodyMedium
                     .copyWith(color: AppColors.textMuted),
+                // Kutunun kendisi çerçeveli; temadaki dolgu ve form
+                // çerçeveleri burada iç içe ikinci bir kutu çiziyordu.
+                filled: false,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
                 isDense: true,
               ),
             ),

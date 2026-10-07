@@ -102,51 +102,50 @@ class _PrimaryButtonState extends State<PrimaryButton>
               ? EdgeInsets.zero
               : const EdgeInsets.symmetric(horizontal: 24),
           decoration: BoxDecoration(
-            color: widget.onTap == null
-                ? AppColors.textMuted
-                : _bgColor,
-            borderRadius:
-            BorderRadius.circular(AppConstants.buttonRadius),
+            color: widget.onTap == null ? AppColors.textMuted : _bgColor,
+            borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
             border: _border,
-            boxShadow: widget.variant == PrimaryButtonVariant.primary ||
-                widget.variant == PrimaryButtonVariant.whatsapp
+            // Pasif düğmede gölge yok: gri düğmenin altında yeşil/mavi
+            // hale kalıyordu.
+            boxShadow: widget.onTap != null &&
+                    (widget.variant == PrimaryButtonVariant.primary ||
+                        widget.variant == PrimaryButtonVariant.whatsapp)
                 ? [
-              BoxShadow(
-                color: _bgColor.withValues(alpha: 0.3),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ]
+                    BoxShadow(
+                      color: _bgColor.withValues(alpha: 0.3),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
                 : null,
           ),
           child: widget.isLoading
               ? Center(
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: _textColor,
-              ),
-            ),
-          )
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: _textColor,
+                    ),
+                  ),
+                )
               : Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: widget.isFullWidth
-                ? MainAxisSize.max
-                : MainAxisSize.min,
-            children: [
-              if (widget.icon != null) ...[
-                Icon(widget.icon, color: _textColor, size: 20),
-                const SizedBox(width: 8),
-              ],
-              Text(
-                widget.label,
-                style: AppTextStyles.labelLarge
-                    .copyWith(color: _textColor),
-              ),
-            ],
-          ),
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize:
+                      widget.isFullWidth ? MainAxisSize.max : MainAxisSize.min,
+                  children: [
+                    if (widget.icon != null) ...[
+                      Icon(widget.icon, color: _textColor, size: 20),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      widget.label,
+                      style:
+                          AppTextStyles.labelLarge.copyWith(color: _textColor),
+                    ),
+                  ],
+                ),
         ),
       ),
     );

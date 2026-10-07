@@ -6,6 +6,7 @@ import 'favorites/favorites_screen.dart';
 import 'hesabim_screen.dart';
 import 'home_screen.dart';
 import 'kampanyalar_screen.dart';
+import '../../core/navigation/klavye_gozlemcisi.dart';
 
 /// Müşteri tarafının alt menülü iskeleti.
 ///
@@ -40,6 +41,9 @@ class _AnaKabukState extends State<AnaKabuk> {
 
   void _sec(int sekme) {
     if (sekme == _sekme) return;
+    // Sekmeler IndexedStack'te canlı kalıyor; arama kutusu odaktayken sekme
+    // değişince klavye gizli sekmenin alanı için açık kalıyordu.
+    KlavyeKapatanGozlemci.odagiBirak();
     FocusScope.of(context).unfocus();
     setState(() => _sekme = sekme);
   }

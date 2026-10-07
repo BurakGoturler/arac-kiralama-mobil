@@ -7,10 +7,11 @@ import 'package:car_rental_mvp/ui/screens/admin/admin_dashboard_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/navigation/app_page_route.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/giris_kabugu.dart';
 import '../../widgets/primary_button.dart';
+import 'sifremi_unuttum_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   /// true ise geri butonu ile önceki ekrana dönebilir (misafir → login)
@@ -109,29 +110,20 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Ayrı ekranda açılır; eskiden yalnızca bir SnackBar gösteriliyordu ve
+  /// e-posta alanı boşsa kullanıcı ne yapacağını anlamıyordu. Ekran
+  /// kapanınca yazılan adres buraya geri taşınır.
   Future<void> _forgotPassword() async {
-    if (_emailController.text.isEmpty) {
-      setState(() => _errorMessage = 'Önce e-posta adresinizi girin.');
-      return;
-    }
-    try {
-      await _authService.sendPasswordResetEmail(_emailController.text);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Şifre sıfırlama maili gönderildi.')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Mail gönderilemedi. E-posta doğru mu?')),
-        );
-      }
+    final eposta = await context.sayfayaGit<String>(
+      SifremiUnuttumScreen(eposta: _emailController.text.trim()),
+    );
+    if (eposta != null && eposta.isNotEmpty && mounted) {
+      _emailController.text = eposta;
     }
   }
 
   void _goToRegister() {
-    context.sayfayaGit(const RegisterScreen());
+    context.sayfayaGit(const RegisterScreen(giristenGeldi: true));
   }
 
   void _continueAsGuest() {
@@ -140,103 +132,84 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Giriş Yap'),
-        automaticallyImplyLeading: widget.canGoBack,
+    return GirisKabugu(
+      geriDugmesi: widget.canGoBack,
+      baslik: const GirisBasligi(
+        baslik: 'Aracını seç,\nyola çık.',
+        aciklama: 'Günlük, aylık ve yıllık kiralama. '
+            'Rezervasyon WhatsApp\'tan, dakikalar içinde.',
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppConstants.paddingL),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      icerik: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Giriş yap', style: AppTextStyles.headingLarge),
+            const SizedBox(height: 4),
+            Text('Rezervasyon ve favorileriniz için hesabınıza girin.',
+                style: AppTextStyles.bodyMedium),
+            const SizedBox(height: 20),
+
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email],
+              autocorrect: false,
+              decoration: const InputDecoration(
+                labelText: 'E-posta',
+                prefixIcon: Icon(Icons.mail_outline_rounded),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            SifreAlani(
+              kontrolcu: _passwordController,
+              onSubmitted: (_) => _login(),
+            ),
+
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: _forgotPassword,
+                child: const Text('Şifremi unuttum'),
+              ),
+            ),
+
+            if (_errorMessage != null) ...[
+              GirisHataKutusu(mesaj: _errorMessage!),
+              const SizedBox(height: 14),
+            ] else
+              const SizedBox(height: 4),
+
+            PrimaryButton(
+              label: 'Giriş Yap',
+              isLoading: _isLoading,
+              onTap: _isLoading ? null : _login,
+            ),
+            const SizedBox(height: 8),
+
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const SizedBox(height: 20),
-                Image.asset('assets/images/logo.png', height: 80),
-                const SizedBox(height: 24),
-                Text('Hoş Geldiniz',
-                    style: AppTextStyles.headingLarge,
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 8),
-                Text('Hesabınıza giriş yapın',
-                    style: AppTextStyles.bodyMedium,
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 32),
-
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: 'E-posta',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  onSubmitted: (_) => _login(),
-                  decoration: InputDecoration(
-                    labelText: 'Şifre',
-                    prefixIcon: const Icon(Icons.lock_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppConstants.buttonRadius),
-                    ),
-                  ),
-                ),
-
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: _forgotPassword,
-                    child: const Text('Şifremi Unuttum'),
-                  ),
-                ),
-
-                if (_errorMessage != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_errorMessage!,
-                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
-                      textAlign: TextAlign.center),
-                ],
-                const SizedBox(height: 16),
-
-                PrimaryButton(
-                  label: 'Giriş Yap',
-                  icon: Icons.login_rounded,
-                  isLoading: _isLoading,
-                  onTap: _isLoading ? null : _login,
-                ),
-                const SizedBox(height: 16),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Hesabınız yok mu?', style: AppTextStyles.bodyMedium),
-                    TextButton(
-                      onPressed: _goToRegister,
-                      child: const Text('Üye Ol'),
-                    ),
-                  ],
-                ),
-
-                const Divider(),
-                const SizedBox(height: 8),
-
-                TextButton.icon(
-                  onPressed: _continueAsGuest,
-                  icon: const Icon(Icons.arrow_forward_rounded),
-                  label: const Text('Üye olmadan devam et'),
+                Text('Hesabınız yok mu?', style: AppTextStyles.bodyMedium),
+                TextButton(
+                  onPressed: _goToRegister,
+                  child: const Text('Üye olun'),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 4),
+            const VeyaAyraci(),
+            const SizedBox(height: 12),
+
+            PrimaryButton(
+              label: 'Üye olmadan göz at',
+              icon: Icons.directions_car_outlined,
+              variant: PrimaryButtonVariant.ghost,
+              height: 50,
+              onTap: _continueAsGuest,
+            ),
+          ],
         ),
       ),
     );
