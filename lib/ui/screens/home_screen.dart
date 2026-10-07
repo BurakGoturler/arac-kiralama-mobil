@@ -14,13 +14,13 @@ import 'package:car_rental_mvp/ui/widgets/filter_bottom_sheet.dart';
 import 'package:car_rental_mvp/ui/widgets/iletisim_sheet.dart';
 import 'package:car_rental_mvp/ui/widgets/vehicle_card.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/navigation/app_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
 import '../../core/navigation/klavye_gozlemcisi.dart';
+import 'package:car_rental_mvp/ui/widgets/tasarim.dart';
 
 /// Ana sayfa sekmesi (AnaKabuk içinde).
 class HomeScreen extends StatefulWidget {
@@ -192,143 +192,142 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // Üst alan mavi; durum çubuğu simgeleri beyaz olmalı.
-      value: SystemUiOverlayStyle.light,
-      child: GestureDetector(
-        onTap: () => FocusScope.of(context).unfocus(),
-        child: Scaffold(
-          body: StreamBuilder<List<Vehicle>>(
-            stream: _vehiclesStream,
-            builder: (context, snapshot) {
-              final tumu = snapshot.data ?? const <Vehicle>[];
-              final liste = _suz(tumu);
-              final yukleniyor =
-                  snapshot.connectionState == ConnectionState.waiting &&
-                      !snapshot.hasData;
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: StreamBuilder<List<Vehicle>>(
+        stream: _vehiclesStream,
+        builder: (context, snapshot) {
+          final tumu = snapshot.data ?? const <Vehicle>[];
+          final liste = _suz(tumu);
+          final yukleniyor =
+              snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData;
 
-              return CustomScrollView(
-                // Liste kaydırılınca klavye kapanır.
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  // Durum çubuğunun arkasında sabit mavi şerit. Olmadan,
-                  // aşağı kaydırınca mavi alan yukarı gidiyor ve beyaz saat/
-                  // pil simgeleri açık zeminde kayboluyordu.
-                  const SliverAppBar(
-                    pinned: true,
-                    toolbarHeight: 0,
-                    elevation: 0,
-                    scrolledUnderElevation: 0,
-                    backgroundColor: AppColors.primary,
-                    systemOverlayStyle: SystemUiOverlayStyle.light,
+          return SekmeIskeleti(
+            baslik: 'Aracını seç,\nWhatsApp\'tan kirala.',
+            aciklama: 'Günlük, aylık ve yıllık araç kiralama.',
+            klavye: ScrollViewKeyboardDismissBehavior.onDrag,
+            eylemler: [
+              if (_isAdmin)
+                BaslikDugmesi(
+                  ikon: Icons.admin_panel_settings_outlined,
+                  etiket: 'Yönetim Paneli',
+                  yalnizSimge: true,
+                  onTap: () =>
+                      context.sayfayaGit(const AdminDashboardScreen()),
+                ),
+              if (!_authService.isLoggedIn)
+                BaslikDugmesi(
+                  ikon: Icons.login_rounded,
+                  etiket: 'Giriş',
+                  onTap: () => context.sayfayaGit(const LoginScreen()),
+                ),
+            ],
+            altIcerik: _AramaKutusu(
+              kontrolcu: _searchController,
+              aramaVar: _searchQuery.isNotEmpty,
+              ekSuzgecVar: _ekSuzgecVar,
+              onArama: (q) => setState(() => _searchQuery = q),
+              onTemizle: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              },
+              onSuzgec: _openFilter,
+            ),
+            binenKart: DateSelector(
+              startDate: _startDate,
+              endDate: _endDate,
+              onSelectStart: _alimSec,
+              onSelectEnd: _teslimSec,
+            ),
+            slivers: [
+              SliverToBoxAdapter(
+                child: _HizliEylemler(
+                  onWhatsapp: _whatsappYaz,
+                  onAra: () => IletisimSheet.goster(context),
+                  onKampanya: () =>
+                      AnaKabuk.sekmeyeGit(context, AnaKabuk.kampanyalar),
+                  onSss: () => context.sayfayaGit(const FaqScreen()),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: CampaignSection(
+                  onViewAll: () =>
+                      AnaKabuk.sekmeyeGit(context, AnaKabuk.kampanyalar),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: _AracBasligi(
+                  adet: liste.length,
+                  fiyatTuru: _fiyatTuru,
+                  onFiyatTuru: (v) => setState(() => _fiyatTuru = v),
+                  kategoriler: [
+                    AppConstants.allCategory,
+                    ...AppConstants.categories
+                        .skip(1)
+                        .where((k) => tumu.any((v) => v.category == k)),
+                  ],
+                  secili: _selectedCategory,
+                  onKategori: (k) => setState(() => _selectedCategory = k),
+                ),
+              ),
+              if (yukleniyor)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(48),
+                    child: Center(child: CircularProgressIndicator()),
                   ),
-                  SliverToBoxAdapter(
-                    child: _Karsilama(
-                      aramaKontrolcusu: _searchController,
-                      aramaVar: _searchQuery.isNotEmpty,
-                      ekSuzgecVar: _ekSuzgecVar,
-                      girisYapmis: _authService.isLoggedIn,
-                      yonetici: _isAdmin,
-                      onArama: (q) => setState(() => _searchQuery = q),
-                      onAramaTemizle: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                      onSuzgec: _openFilter,
-                      onGiris: () => context.sayfayaGit(const LoginScreen()),
-                      onYonetim: () =>
-                          context.sayfayaGit(const AdminDashboardScreen()),
-                      tarihKarti: DateSelector(
-                        startDate: _startDate,
-                        endDate: _endDate,
-                        onSelectStart: _alimSec,
-                        onSelectEnd: _teslimSec,
+                )
+              else if (snapshot.hasError)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: BosDurum(
+                      ikon: Icons.cloud_off_rounded,
+                      baslik: 'Araçlar yüklenemedi',
+                      aciklama:
+                          'İnternet bağlantınızı kontrol edip tekrar deneyin.',
+                    ),
+                  ),
+                )
+              else if (liste.isEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: BosDurum(
+                      ikon: Icons.search_off_rounded,
+                      baslik: 'Uygun araç bulunamadı',
+                      aciklama: 'Aramanızı ya da filtreleri değiştirin.',
+                      eylem: 'Filtreleri Temizle',
+                      onEylem: _suzgecleriTemizle,
+                    ),
+                  ),
+                )
+              else
+                SliverList.builder(
+                  itemCount: liste.length,
+                  itemBuilder: (context, index) {
+                    final vehicle = liste[index];
+                    return _ListItemAnimation(
+                      key: ValueKey(vehicle.id),
+                      index: index,
+                      child: VehicleCard(
+                        vehicle: vehicle,
+                        fiyatTuru: _fiyatTuru,
+                        onTap: () => _onVehicleTap(vehicle),
                       ),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: _HizliEylemler(
-                      onWhatsapp: _whatsappYaz,
-                      onAra: () => IletisimSheet.goster(context),
-                      onKampanya: () =>
-                          AnaKabuk.sekmeyeGit(context, AnaKabuk.kampanyalar),
-                      onSss: () => context.sayfayaGit(const FaqScreen()),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: CampaignSection(
-                      onViewAll: () =>
-                          AnaKabuk.sekmeyeGit(context, AnaKabuk.kampanyalar),
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: _AracBasligi(
-                      adet: liste.length,
-                      fiyatTuru: _fiyatTuru,
-                      onFiyatTuru: (v) => setState(() => _fiyatTuru = v),
-                      kategoriler: [
-                        AppConstants.allCategory,
-                        ...AppConstants.categories
-                            .skip(1)
-                            .where((k) => tumu.any((v) => v.category == k)),
-                      ],
-                      secili: _selectedCategory,
-                      onKategori: (k) => setState(() => _selectedCategory = k),
-                    ),
-                  ),
-                  if (yukleniyor)
-                    const SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(48),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    )
-                  else if (snapshot.hasError)
-                    const SliverToBoxAdapter(
-                      child: _BilgiKutusu(
-                        ikon: Icons.cloud_off_rounded,
-                        metin: 'Araçlar şu an yüklenemedi. İnternet '
-                            'bağlantınızı kontrol edin.',
-                      ),
-                    )
-                  else if (liste.isEmpty)
-                    SliverToBoxAdapter(
-                      child: _BilgiKutusu(
-                        ikon: Icons.search_off_rounded,
-                        metin: 'Aramanıza uygun araç bulunamadı.',
-                        eylem: 'Filtreleri temizle',
-                        onEylem: _suzgecleriTemizle,
-                      ),
-                    )
-                  else
-                    SliverList.builder(
-                      itemCount: liste.length,
-                      itemBuilder: (context, index) {
-                        final vehicle = liste[index];
-                        return _ListItemAnimation(
-                          key: ValueKey(vehicle.id),
-                          index: index,
-                          child: VehicleCard(
-                            vehicle: vehicle,
-                            fiyatTuru: _fiyatTuru,
-                            onTap: () => _onVehicleTap(vehicle),
-                          ),
-                        );
-                      },
-                    ),
-                  SliverToBoxAdapter(
-                    child: _BlogSeridi(
-                      akis: _blogStream,
-                      onTumu: () => AnaKabuk.sekmeyeGit(context, AnaKabuk.blog),
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                ],
-              );
-            },
-          ),
-        ),
+                    );
+                  },
+                ),
+              SliverToBoxAdapter(
+                child: _BlogSeridi(
+                  akis: _blogStream,
+                  onTumu: () => AnaKabuk.sekmeyeGit(context, AnaKabuk.blog),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -337,214 +336,6 @@ class _HomeScreenState extends State<HomeScreen> {
 // ═══════════════════════════════════════════════════════════
 //  Parçalar
 // ═══════════════════════════════════════════════════════════
-
-/// Mavi karşılama alanı: marka, başlık, arama ve üstüne binen tarih kartı.
-class _Karsilama extends StatelessWidget {
-  final TextEditingController aramaKontrolcusu;
-  final bool aramaVar;
-  final bool ekSuzgecVar;
-  final bool girisYapmis;
-  final bool yonetici;
-  final ValueChanged<String> onArama;
-  final VoidCallback onAramaTemizle;
-  final VoidCallback onSuzgec;
-  final VoidCallback onGiris;
-  final VoidCallback onYonetim;
-  final Widget tarihKarti;
-
-  const _Karsilama({
-    required this.aramaKontrolcusu,
-    required this.aramaVar,
-    required this.ekSuzgecVar,
-    required this.girisYapmis,
-    required this.yonetici,
-    required this.onArama,
-    required this.onAramaTemizle,
-    required this.onSuzgec,
-    required this.onGiris,
-    required this.onYonetim,
-    required this.tarihKarti,
-  });
-
-  static const _koyu = AppColors.primaryDark;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppColors.primary, _koyu],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-          child: Stack(
-            children: [
-              // Arka plandaki soluk daireler — düz mavi bloğu canlandırır.
-              Positioned(
-                right: -60,
-                top: -40,
-                child: _Daire(boyut: 200, opaklik: 0.08),
-              ),
-              Positioned(
-                left: -40,
-                bottom: -70,
-                child: _Daire(boyut: 160, opaklik: 0.06),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        // logo.png'de işaret görselin ortasında küçük bir
-                        // alandı (çevresi boşluk ve gölge); 40 px'lik
-                        // kutuda ~15 px'e düşüyordu. Kırpılmış işaret
-                        // kutuyu dolduruyor.
-                        Container(
-                          width: 46,
-                          height: 46,
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.15),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child:
-                              Image.asset('assets/images/logo_isaret.png'),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Şenbayrak',
-                                  style: AppTextStyles.headingMedium.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800)),
-                              Text('Araç Kiralama',
-                                  style: AppTextStyles.bodySmall
-                                      .copyWith(color: Colors.white70)),
-                            ],
-                          ),
-                        ),
-                        if (yonetici)
-                          IconButton(
-                            onPressed: onYonetim,
-                            tooltip: 'Yönetim Paneli',
-                            icon: const Icon(
-                                Icons.admin_panel_settings_outlined,
-                                color: Colors.white),
-                          ),
-                        if (!girisYapmis)
-                          TextButton.icon(
-                            onPressed: onGiris,
-                            style: TextButton.styleFrom(
-                                foregroundColor: Colors.white),
-                            icon: const Icon(Icons.login_rounded, size: 18),
-                            label: const Text('Giriş'),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Text(
-                        'Aracını seç,\nWhatsApp\'tan kirala.',
-                        style: AppTextStyles.headingMedium.copyWith(
-                          color: Colors.white,
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          height: 1.2,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Günlük, aylık ve yıllık araç kiralama.',
-                      style: AppTextStyles.bodyMedium
-                          .copyWith(color: Colors.white.withValues(alpha: 0.8)),
-                    ),
-                    const SizedBox(height: 18),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _AramaKutusu(
-                        kontrolcu: aramaKontrolcusu,
-                        aramaVar: aramaVar,
-                        ekSuzgecVar: ekSuzgecVar,
-                        onArama: onArama,
-                        onTemizle: onAramaTemizle,
-                        onSuzgec: onSuzgec,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        // Tarih kartı mavi alanın altına yarı yarıya biner.
-        Stack(
-          children: [
-            Container(
-              height: 48,
-              decoration: const BoxDecoration(
-                color: _koyu,
-                borderRadius:
-                    BorderRadius.vertical(bottom: Radius.circular(28)),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: tarihKarti,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _Daire extends StatelessWidget {
-  final double boyut;
-  final double opaklik;
-
-  const _Daire({required this.boyut, required this.opaklik});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: boyut,
-      height: boyut,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: opaklik),
-      ),
-    );
-  }
-}
 
 class _AramaKutusu extends StatelessWidget {
   final TextEditingController kontrolcu;
@@ -639,30 +430,26 @@ class _HizliEylemler extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Row(
         children: [
           _Eylem(
             ikon: Icons.chat_rounded,
-            renk: AppColors.whatsappDark,
             etiket: 'WhatsApp',
             onTap: onWhatsapp,
           ),
           _Eylem(
             ikon: Icons.call_rounded,
-            renk: AppColors.primary,
             etiket: 'Bizi Ara',
             onTap: onAra,
           ),
           _Eylem(
             ikon: Icons.local_offer_rounded,
-            renk: const Color(0xFFF57C00),
             etiket: 'Kampanyalar',
             onTap: onKampanya,
           ),
           _Eylem(
             ikon: Icons.help_rounded,
-            renk: const Color(0xFF7B1FA2),
             etiket: 'SSS',
             onTap: onSss,
           ),
@@ -674,13 +461,13 @@ class _HizliEylemler extends StatelessWidget {
 
 class _Eylem extends StatelessWidget {
   final IconData ikon;
-  final Color renk;
   final String etiket;
   final VoidCallback onTap;
 
+  // Dört eylem eskiden dört ayrı renkteydi (yeşil, mavi, turuncu, mor);
+  // hazır şablon görüntüsü veriyordu. Hepsi marka renginde.
   const _Eylem({
     required this.ikon,
-    required this.renk,
     required this.etiket,
     required this.onTap,
   });
@@ -699,10 +486,10 @@ class _Eylem extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: renk.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(Tasarim.kartKose - 4),
                 ),
-                child: Icon(ikon, color: renk),
+                child: Icon(ikon, color: AppColors.primary),
               ),
               const SizedBox(height: 6),
               Text(
@@ -742,21 +529,11 @@ class _AracBasligi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 4),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Text('Araçlar', style: AppTextStyles.headingMedium),
-                const SizedBox(width: 6),
-                Text('($adet)', style: AppTextStyles.bodyMedium),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
+          BolumBasligi('Araçlar', sayi: adet),
           // Üç seçenek başlıkla aynı satıra dar ekranda sığmıyor; tam
           // genişlikte ayrı satır.
           Padding(
@@ -819,39 +596,6 @@ class _AracBasligi extends StatelessWidget {
   }
 }
 
-class _BilgiKutusu extends StatelessWidget {
-  final IconData ikon;
-  final String metin;
-  final String? eylem;
-  final VoidCallback? onEylem;
-
-  const _BilgiKutusu({
-    required this.ikon,
-    required this.metin,
-    this.eylem,
-    this.onEylem,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
-      child: Column(
-        children: [
-          Icon(ikon, size: 44, color: AppColors.textMuted),
-          const SizedBox(height: 12),
-          Text(metin,
-              textAlign: TextAlign.center, style: AppTextStyles.bodyMedium),
-          if (eylem != null) ...[
-            const SizedBox(height: 8),
-            TextButton(onPressed: onEylem, child: Text(eylem!)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// Ana sayfanın altındaki blog şeridi. Yazı yoksa ya da yüklenemezse
 /// hiç gösterilmez.
 class _BlogSeridi extends StatelessWidget {
@@ -870,26 +614,11 @@ class _BlogSeridi extends StatelessWidget {
           return const SizedBox.shrink();
         }
         return Padding(
-          padding: const EdgeInsets.only(top: 20),
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 16, right: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Bilgilendirme', style: AppTextStyles.headingMedium),
-                    TextButton(
-                      onPressed: onTumu,
-                      child: Text('Tümü',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
+              BolumBasligi('Bilgilendirme', eylem: 'Tümü', onEylem: onTumu),
               SizedBox(
                 height: 236,
                 child: ListView.separated(

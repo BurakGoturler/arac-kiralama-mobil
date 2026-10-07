@@ -2,8 +2,8 @@ import 'package:car_rental_mvp/data/models/campaign_model.dart';
 import 'package:car_rental_mvp/data/services/firestore_service.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_theme.dart';
 import 'campaign_card.dart';
+import 'tasarim.dart';
 
 class CampaignSection extends StatefulWidget {
   final VoidCallback onViewAll;
@@ -41,33 +41,23 @@ class _CampaignSectionState extends State<CampaignSection> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 16, right: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Kampanyalar', style: AppTextStyles.headingMedium),
-                  TextButton(
-                    onPressed: widget.onViewAll,
-                    child: Text('Tümü',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
+            BolumBasligi('Kampanyalar',
+                eylem: 'Tümü', onEylem: widget.onViewAll),
             SizedBox(
-              height: 190,
+              height: 180,
               child: yukleniyor
                   ? const Center(child: CircularProgressIndicator())
-                  : ListView.builder(
+                  : ListView.separated(
                       scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.only(left: 16),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: Tasarim.kenar),
                       itemCount: campaigns.length,
-                      itemBuilder: (context, index) =>
-                          CampaignCard(campaign: campaigns[index]),
+                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      itemBuilder: (context, index) => CampaignCard(
+                        campaign: campaigns[index],
+                        width: 290,
+                        height: 180,
+                      ),
                     ),
             ),
           ],

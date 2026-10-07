@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../hazir_gorseller.dart';
 
 /// Müşterinin ana sayfada seçtiği fiyat görünümü.
 enum FiyatTuru {
@@ -54,6 +55,20 @@ class Vehicle {
   });
 
   String get fullName => '$brand $name';
+
+  /// Gösterilecek görseller: panelden yüklenen galeri, yoksa kapak, o da
+  /// yoksa uygulamayla gelen hazır görsel (bkz. HazirGorseller). Liste
+  /// ağ adresi ya da `assets/` ile başlayan yerel yol içerebilir;
+  /// AracGorseli ikisini de çizer.
+  List<String> get gorseller {
+    if (galleryPaths.isNotEmpty) return galleryPaths;
+    if (imagePath.trim().isNotEmpty) return [imagePath];
+    final hazir = HazirGorseller.arac(brand, name);
+    return hazir == null ? const [] : [hazir];
+  }
+
+  /// Kartlarda kullanılan ilk görsel; hiç yoksa boş.
+  String get kapakGorseli => gorseller.isEmpty ? '' : gorseller.first;
 
   /// Seçilen türdeki fiyat; tanımlı değilse 0 ("Teklif alın" gösterilir).
   double fiyat(FiyatTuru tur) => switch (tur) {

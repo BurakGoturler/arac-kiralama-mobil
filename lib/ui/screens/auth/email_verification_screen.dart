@@ -146,7 +146,6 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
               autofocus: true,
               decoration: const InputDecoration(
                 labelText: 'Şifreniz',
-                border: OutlineInputBorder(),
               ),
             ),
           ],

@@ -203,7 +203,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 12),
 
             PrimaryButton(
-              label: 'Üye olmadan göz at',
+              label: 'Üye Olmadan Göz At',
               icon: Icons.directions_car_outlined,
               variant: PrimaryButtonVariant.ghost,
               height: 50,

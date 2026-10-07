@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
 
-enum PrimaryButtonVariant { primary, whatsapp, outlined, ghost }
+/// Uygulamadaki tek düğme bileşeni. Doldurulmuş ana eylem (primary),
+/// WhatsApp, çerçeveli ikincil eylem (outlined), açık mavi üçüncül eylem
+/// (ghost) ve geri alınamaz işlem (tehlike: hesap silme).
+enum PrimaryButtonVariant { primary, whatsapp, outlined, ghost, tehlike }
 
 class PrimaryButton extends StatefulWidget {
   final String label;
@@ -56,6 +59,7 @@ class _PrimaryButtonState extends State<PrimaryButton>
       case PrimaryButtonVariant.whatsapp:
         return AppColors.whatsapp;
       case PrimaryButtonVariant.outlined:
+      case PrimaryButtonVariant.tehlike:
         return Colors.transparent;
       case PrimaryButtonVariant.ghost:
         return AppColors.primaryLight;
@@ -68,6 +72,8 @@ class _PrimaryButtonState extends State<PrimaryButton>
     switch (widget.variant) {
       case PrimaryButtonVariant.outlined:
         return AppColors.primary;
+      case PrimaryButtonVariant.tehlike:
+        return AppColors.error;
       case PrimaryButtonVariant.ghost:
         return AppColors.primary;
       case PrimaryButtonVariant.whatsapp:
@@ -79,6 +85,10 @@ class _PrimaryButtonState extends State<PrimaryButton>
   Border? get _border {
     if (widget.variant == PrimaryButtonVariant.outlined) {
       return Border.all(color: AppColors.primary, width: 1.5);
+    }
+    if (widget.variant == PrimaryButtonVariant.tehlike) {
+      return Border.all(
+          color: AppColors.error.withValues(alpha: 0.5), width: 1.5);
     }
     return null;
   }

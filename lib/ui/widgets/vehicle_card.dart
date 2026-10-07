@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:car_rental_mvp/data/models/vehicle.dart';
 import 'package:flutter/material.dart';
 
@@ -8,6 +7,7 @@ import 'package:car_rental_mvp/data/services/firestore_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/helpers.dart';
+import 'arac_gorseli.dart';
 
 class VehicleCard extends StatelessWidget {
   final Vehicle vehicle;
@@ -89,22 +89,7 @@ class _CardImage extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            CachedNetworkImage(
-              imageUrl: vehicle.imagePath,
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                height: 200,
-                color: AppColors.background,
-                child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-              ),
-              errorWidget: (context, url, error) => Container(
-                height: 200,
-                color: AppColors.background,
-                child: const Icon(Icons.directions_car, size: 48, color: AppColors.textMuted),
-              ),
-            ),
+            AracGorseli(vehicle.kapakGorseli, height: 200),
             // Gradient overlay
             Positioned.fill(
               child: DecoratedBox(

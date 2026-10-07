@@ -6,6 +6,7 @@ import '../../core/navigation/app_page_route.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/blog_post.dart';
 import '../screens/blog/blog_detay_screen.dart';
+import 'tasarim.dart';
 
 /// Blog yazısı kartı. [yatay] true ise ana sayfadaki dar şerit biçimi.
 class BlogKarti extends StatelessWidget {
@@ -25,14 +26,14 @@ class BlogKarti extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(Tasarim.kartKose),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       child: InkWell(
         onTap: () => context.sayfayaGit(BlogDetayScreen(yazi: yazi)),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(Tasarim.kartKose),
             border: Border.all(color: AppColors.divider),
           ),
           child: Column(

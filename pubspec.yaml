@@ -68,6 +68,11 @@ flutter:
     # ~690 KB, 15 sn). Kapak karesi video yüklenene kadar gösterilir.
     - assets/video/giris_arkaplan.mp4
     - assets/video/giris_arkaplan_kapak.jpg
+    # Araç ve kampanya görselleri (gerçek fotoğraflar yüklenene kadar).
+    # Kaynak ve lisanslar: lib/data/hazir_gorseller.dart ve uygulamadaki
+    # "Görsel Kaynakları" sayfası. ~2,7 MB.
+    - assets/araclar/
+    - assets/images/kampanya/
 
   # Yazı tipleri pakete gömülü (SIL Open Font License). Ağırlıklar
   # kodda kullanılanlarla sınırlı.

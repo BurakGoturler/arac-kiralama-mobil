@@ -122,7 +122,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         onPressed: () =>
                             setState(() => _obscureCurrent = !_obscureCurrent),
                       ),
-                      border: const OutlineInputBorder(),
                     ),
                     validator: (v) =>
                     v == null || v.isEmpty ? 'Gerekli' : null,
@@ -142,7 +141,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         onPressed: () =>
                             setState(() => _obscureNew = !_obscureNew),
                       ),
-                      border: const OutlineInputBorder(),
                     ),
                     validator: AppHelpers.sifreKontrol,
                   ),
@@ -161,7 +159,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         onPressed: () =>
                             setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
-                      border: const OutlineInputBorder(),
                     ),
                     validator: (v) =>
                     v == null || v.isEmpty ? 'Gerekli' : null,

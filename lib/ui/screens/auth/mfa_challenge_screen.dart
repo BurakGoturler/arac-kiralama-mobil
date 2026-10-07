@@ -147,7 +147,6 @@ class _MfaChallengeScreenState extends State<MfaChallengeScreen> {
                   decoration: const InputDecoration(
                     counterText: '',
                     hintText: '000000',
-                    border: OutlineInputBorder(),
                   ),
                   onSubmitted: (_) => _dogrula(),
                 ),

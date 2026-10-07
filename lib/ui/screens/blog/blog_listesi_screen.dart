@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_theme.dart';
 import '../../../data/models/blog_post.dart';
 import '../../../data/services/firestore_service.dart';
 import '../../widgets/blog_karti.dart';
+import '../../widgets/tasarim.dart';
 
 /// Alt menüdeki "Blog" sekmesi: yayındaki bilgilendirme yazıları.
+///
+/// Diğer sekmelerle aynı iskelet: en yeni yazı mavi başlığa binen kart,
+/// diğerleri altta.
 class BlogListesiScreen extends StatefulWidget {
   const BlogListesiScreen({super.key});
 
@@ -19,61 +22,57 @@ class _BlogListesiScreenState extends State<BlogListesiScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Blog')),
-      body: StreamBuilder<List<BlogPost>>(
-        stream: _akis,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return const _BosDurum(
-              ikon: Icons.cloud_off_rounded,
-              metin: 'Yazılar şu an yüklenemedi. Lütfen daha sonra tekrar deneyin.',
-            );
-          }
-          final yazilar = snapshot.data ?? const [];
-          if (yazilar.isEmpty) {
-            return const _BosDurum(
-              ikon: Icons.article_outlined,
-              metin: 'Yakında araç kiralama hakkında faydalı yazılar burada olacak.',
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: yazilar.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (_, i) => BlogKarti(yazi: yazilar[i]),
+    return StreamBuilder<List<BlogPost>>(
+      stream: _akis,
+      builder: (context, snapshot) {
+        final yukleniyor = snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData;
+        // Okunamayan liste de boş liste gibi gösterilir: blog ikincil
+        // içeriktir, müşteriye teknik hata göstermenin bir faydası yok.
+        // (07.10.2026: eski projede blog_posts kuralı yüklü değil,
+        // sorgu PERMISSION_DENIED dönüyor.)
+        final yazilar = snapshot.hasError
+            ? const <BlogPost>[]
+            : (snapshot.data ?? const <BlogPost>[]);
+
+        final Widget kart;
+        if (yukleniyor) {
+          kart = const SizedBox(
+              height: 200, child: Center(child: CircularProgressIndicator()));
+        } else if (yazilar.isEmpty) {
+          kart = const BosDurum(
+            ikon: Icons.article_outlined,
+            baslik: 'Yazılar yakında burada',
+            aciklama: 'Araç kiralama, bakım ve yolculuk üzerine rehberleri '
+                'bu sayfada paylaşacağız.',
           );
-        },
-      ),
-    );
-  }
-}
+        } else {
+          kart = BlogKarti(yazi: yazilar.first);
+        }
 
-class _BosDurum extends StatelessWidget {
-  final IconData ikon;
-  final String metin;
-
-  const _BosDurum({required this.ikon, required this.metin});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ikon, size: 48, color: AppColors.textMuted),
-            const SizedBox(height: 12),
-            Text(metin,
-                textAlign: TextAlign.center, style: AppTextStyles.bodyMedium),
+        return SekmeIskeleti(
+          baslik: 'Blog',
+          aciklama: 'Araç kiralama üzerine rehberler ve duyurular.',
+          binenKart: kart,
+          binenKartBoslugu: yazilar.isEmpty
+              ? const EdgeInsets.all(16)
+              : EdgeInsets.zero,
+          binenKartSuslemesi: yazilar.isEmpty,
+          slivers: [
+            if (yazilar.length > 1) ...[
+              const SliverToBoxAdapter(child: BolumBasligi('Diğer yazılar')),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: Tasarim.kenar),
+                sliver: SliverList.separated(
+                  itemCount: yazilar.length - 1,
+                  separatorBuilder: (_, __) => const SizedBox(height: 16),
+                  itemBuilder: (_, i) => BlogKarti(yazi: yazilar[i + 1]),
+                ),
+              ),
+            ],
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 }

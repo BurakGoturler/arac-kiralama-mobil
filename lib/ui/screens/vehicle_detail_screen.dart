@@ -1,8 +1,8 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:car_rental_mvp/data/services/firestore_service.dart';
 import 'package:car_rental_mvp/data/models/vehicle.dart';
 import 'package:car_rental_mvp/ui/widgets/date_selector.dart';
 import 'package:car_rental_mvp/ui/widgets/primary_button.dart';
+import 'package:car_rental_mvp/ui/widgets/arac_gorseli.dart';
 import 'package:flutter/material.dart';
 
 import 'package:car_rental_mvp/data/models/user_model.dart';
@@ -385,65 +385,23 @@ class _DetailSliverAppBar extends StatelessWidget {
             // galeri boş kalıyor. Boş bir PageView çökmez ama detay
             // ekranının üst yarısı bomboş bir alan olarak görünür ve
             // uygulama bozuk sanılır.
-            if (vehicle.galleryPaths.isEmpty)
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [AppColors.primaryLight, AppColors.background],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.directions_car_rounded,
-                          size: 84,
-                          color: AppColors.primary.withValues(alpha: 0.35)),
-                      const SizedBox(height: 6),
-                      Text('Fotoğraf yakında', style: AppTextStyles.bodySmall),
-                    ],
-                  ),
-                ),
-              )
+            if (vehicle.gorseller.isEmpty)
+              const AracGorseli('')
             else
               PageView.builder(
-                itemCount: vehicle.galleryPaths.length,
+                itemCount: vehicle.gorseller.length,
                 onPageChanged: onImageChange,
                 itemBuilder: (_, i) {
-                  final imagePath = vehicle.galleryPaths[i];
-                  return Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => context.sayfayaGit(
-                        FullScreenImageViewer(
-                          imagePaths: vehicle.galleryPaths,
-                          initialIndex: i,
-                        ),
-                        tamEkranDiyalog: true,
+                  final kaynak = vehicle.gorseller[i];
+                  return GestureDetector(
+                    onTap: () => context.sayfayaGit(
+                      FullScreenImageViewer(
+                        imagePaths: vehicle.gorseller,
+                        initialIndex: i,
                       ),
-                      child: Hero(
-                        tag: imagePath,
-                        child: CachedNetworkImage(
-                          imageUrl: imagePath,
-                          fit: BoxFit.cover,
-                          width: double.infinity,
-                          height: double.infinity,
-                          placeholder: (context, url) => Container(
-                            color: AppColors.background,
-                            child: const Center(
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                          errorWidget: (context, url, error) => Container(
-                            color: AppColors.background,
-                            child: const Icon(Icons.directions_car,
-                                size: 64, color: AppColors.textMuted),
-                          ),
-                        ),
-                      ),
+                      tamEkranDiyalog: true,
                     ),
+                    child: Hero(tag: kaynak, child: AracGorseli(kaynak)),
                   );
                 },
               ),
@@ -483,7 +441,7 @@ class _DetailSliverAppBar extends StatelessWidget {
                 ),
               ),
             ),
-            if (vehicle.galleryPaths.length > 1)
+            if (vehicle.gorseller.length > 1)
               Positioned(
                 bottom: 40,
                 right: 16,
@@ -502,7 +460,7 @@ class _DetailSliverAppBar extends StatelessWidget {
                             size: 13, color: Colors.white),
                         const SizedBox(width: 5),
                         Text(
-                          '${activeImageIndex + 1} / ${vehicle.galleryPaths.length}',
+                          '${activeImageIndex + 1} / ${vehicle.gorseller.length}',
                           style: AppTextStyles.caption.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
@@ -617,15 +575,11 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 child: Center(
                   child: Hero(
                     tag: widget.imagePaths[index],
-                    child: CachedNetworkImage(
-                      imageUrl: widget.imagePaths[index],
+                    child: AracGorseli(
+                      widget.imagePaths[index],
                       fit: BoxFit.contain,
-                      placeholder: (context, url) =>
-                          const Center(child: CircularProgressIndicator()),
-                      errorWidget: (context, url, error) => const Icon(
-                          Icons.broken_image,
-                          color: Colors.white54,
-                          size: 48),
+                      width: null,
+                      height: null,
                     ),
                   ),
                 ),
@@ -1436,9 +1390,6 @@ class _ReservationFormSheetState extends State<_ReservationFormSheet> {
                 decoration: InputDecoration(
                   hintText: 'Boş bırakabilirsiniz',
                   counterText: '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppConstants.radiusM),
-                  ),
                 ),
                 validator: (v) {
                   final tc = (v ?? '').trim();
@@ -1611,29 +1562,12 @@ class _ReservationFormSheetState extends State<_ReservationFormSheet> {
               //
               // Tek kanal WhatsApp'tır (bkz. _whatsappIleGonder). Açıklama
               // metni LegalTexts'ten gelir; yasal metinlerle aynı cümledir.
-              SizedBox(
-                height: AppConstants.buttonHeight,
-                child: ElevatedButton.icon(
-                  onPressed: _isSending ? null : _whatsappIleGonder,
-                  icon: _isSending
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Icon(Icons.chat_rounded),
-                  label:
-                      Text(_isSending ? 'Açılıyor...' : 'WhatsApp ile gönder'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.whatsapp,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(AppConstants.buttonRadius),
-                    ),
-                  ),
-                ),
+              PrimaryButton(
+                label: 'WhatsApp ile Gönder',
+                icon: Icons.chat_rounded,
+                variant: PrimaryButtonVariant.whatsapp,
+                isLoading: _isSending,
+                onTap: _isSending ? null : _whatsappIleGonder,
               ),
               const SizedBox(height: 6),
               Text(

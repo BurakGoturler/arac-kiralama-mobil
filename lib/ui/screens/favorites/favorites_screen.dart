@@ -4,6 +4,8 @@ import 'package:car_rental_mvp/data/services/firestore_service.dart';
 import 'package:car_rental_mvp/ui/screens/vehicle_detail_screen.dart';
 import 'package:car_rental_mvp/ui/widgets/giris_gerekli.dart';
 import 'package:car_rental_mvp/ui/widgets/vehicle_card.dart';
+import 'package:car_rental_mvp/ui/widgets/tasarim.dart';
+import 'package:car_rental_mvp/ui/screens/ana_kabuk.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation/app_page_route.dart';
@@ -44,122 +46,135 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return _vehiclesFuture!;
   }
 
+  static const _baslik = 'Favorilerim';
+  static const _aciklama = 'Beğendiğiniz araçlar tek yerde.';
+
   @override
   Widget build(BuildContext context) {
     final uid = _authService.currentUser?.uid;
 
     if (uid == null || _favoriAkisi == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Favorilerim')),
-        body: const SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: GirisGerekli(
-            ikon: Icons.favorite_border_rounded,
-            baslik: 'Favorilerinizi kaydedin',
-            aciklama: 'Beğendiğiniz araçları kalp simgesiyle kaydetmek ve '
-                'buradan kolayca ulaşmak için giriş yapın.',
-          ),
+      return const SekmeIskeleti(
+        baslik: _baslik,
+        aciklama: _aciklama,
+        binenKart: GirisGerekli(
+          ikon: Icons.favorite_border_rounded,
+          baslik: 'Favorilerinizi kaydedin',
+          aciklama: 'Beğendiğiniz araçları kalp simgesiyle kaydetmek ve '
+              'buradan kolayca ulaşmak için giriş yapın.',
         ),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Favorilerim')),
-      body: StreamBuilder<List<String>>(
-        stream: _favoriAkisi,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final favoriteIds = snapshot.data ?? [];
-
-          if (favoriteIds.isEmpty) {
-            return _buildEmptyState();
-          }
-
-          return FutureBuilder<List<Vehicle>>(
-            future: _araclariGetir(favoriteIds),
-            builder: (context, vSnapshot) {
-              if (vSnapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (vSnapshot.hasError) {
-                return Center(child: Text('Hata: ${vSnapshot.error}'));
-              }
-
-              final vehicles = vSnapshot.data ?? [];
-
-              if (vehicles.isEmpty) {
-                return _buildEmptyState();
-              }
-
-              return Column(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 8),
-                    color: AppColors.primary.withValues(alpha: 0.05),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.favorite,
-                            size: 18, color: AppColors.primary),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${vehicles.length} favori araç',
-                          style: AppTextStyles.labelMedium
-                              .copyWith(color: AppColors.primary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: vehicles.length,
-                      itemBuilder: (context, index) {
-                        final vehicle = vehicles[index];
-                        return VehicleCard(
-                          vehicle: vehicle,
-                          onTap: () => context.sayfayaGit(
-                              VehicleDetailScreen(vehicle: vehicle)),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              );
-            },
+    return StreamBuilder<List<String>>(
+      stream: _favoriAkisi,
+      builder: (context, snapshot) {
+        final favoriteIds = snapshot.data ?? const <String>[];
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return const SekmeIskeleti(
+            baslik: _baslik,
+            aciklama: _aciklama,
+            binenKart: SizedBox(
+                height: 120, child: Center(child: CircularProgressIndicator())),
           );
-        },
-      ),
+        }
+        if (favoriteIds.isEmpty) return _bosSekme(context);
+
+        return FutureBuilder<List<Vehicle>>(
+          future: _araclariGetir(favoriteIds),
+          builder: (context, vSnapshot) {
+            final yukleniyor =
+                vSnapshot.connectionState == ConnectionState.waiting;
+            final vehicles = vSnapshot.data ?? const <Vehicle>[];
+
+            if (!yukleniyor && vSnapshot.hasError) {
+              return const SekmeIskeleti(
+                baslik: _baslik,
+                aciklama: _aciklama,
+                binenKart: BosDurum(
+                  ikon: Icons.cloud_off_rounded,
+                  baslik: 'Favoriler yüklenemedi',
+                  aciklama:
+                      'İnternet bağlantınızı kontrol edip tekrar deneyin.',
+                ),
+              );
+            }
+            if (!yukleniyor && vehicles.isEmpty) return _bosSekme(context);
+
+            return SekmeIskeleti(
+              baslik: _baslik,
+              aciklama: _aciklama,
+              binenKart: yukleniyor
+                  ? const SizedBox(
+                      height: 72,
+                      child: Center(child: CircularProgressIndicator()))
+                  : _Ozet(adet: vehicles.length),
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                SliverList.builder(
+                  itemCount: vehicles.length,
+                  itemBuilder: (context, index) {
+                    final vehicle = vehicles[index];
+                    return VehicleCard(
+                      vehicle: vehicle,
+                      onTap: () => context
+                          .sayfayaGit(VehicleDetailScreen(vehicle: vehicle)),
+                    );
+                  },
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.favorite_border,
-                size: 80, color: AppColors.textMuted.withValues(alpha: 0.5)),
-            const SizedBox(height: 16),
-            Text('Henüz favori aracınız yok',
-                style: AppTextStyles.headingMedium,
-                textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            Text(
-              'Beğendiğiniz araçlarda kalp ikonuna dokunarak favorilerinize ekleyebilirsiniz.',
-              style: AppTextStyles.bodySmall
-                  .copyWith(color: AppColors.textMuted),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+  Widget _bosSekme(BuildContext context) {
+    return SekmeIskeleti(
+      baslik: _baslik,
+      aciklama: _aciklama,
+      binenKart: BosDurum(
+        ikon: Icons.favorite_border_rounded,
+        baslik: 'Henüz favori aracınız yok',
+        aciklama: 'Araç kartlarındaki kalp simgesine dokunarak '
+            'favorilerinize ekleyebilirsiniz.',
+        eylem: 'Araçlara Göz At',
+        onEylem: () => AnaKabuk.sekmeyeGit(context, AnaKabuk.anaSayfa),
       ),
+    );
+  }
+}
+
+class _Ozet extends StatelessWidget {
+  final int adet;
+
+  const _Ozet({required this.adet});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: const BoxDecoration(
+              color: AppColors.primaryLight, shape: BoxShape.circle),
+          child: const Icon(Icons.favorite_rounded, color: AppColors.primary),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$adet kayıtlı araç', style: AppTextStyles.headingMedium),
+              Text('Fiyat ve müsaitlik için aracın sayfasına dokunun.',
+                  style: AppTextStyles.bodySmall),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -3,17 +3,17 @@ import 'package:car_rental_mvp/data/services/auth_service.dart';
 import 'package:car_rental_mvp/data/services/firestore_service.dart';
 import 'package:car_rental_mvp/ui/screens/ana_kabuk.dart';
 import 'package:car_rental_mvp/ui/screens/auth/login_screen.dart';
-import 'package:car_rental_mvp/ui/screens/legal/legal_document_screen.dart';
 import 'package:car_rental_mvp/ui/screens/profile/change_password_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/legal_texts.dart';
 import '../../../core/navigation/app_page_route.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/helpers.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/tasarim.dart';
+import '../hesabim_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -190,7 +190,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               autofocus: true,
               decoration: const InputDecoration(
                 labelText: 'Şifre',
-                border: OutlineInputBorder(),
               ),
             ),
           ],
@@ -267,262 +266,212 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profilim'),
-        actions: [
-          if (!_isLoading && _user != null && !_isEditing)
-            IconButton(
-              onPressed: _startEditing,
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Düzenle',
+    final cikis = BaslikDugmesi(
+      ikon: Icons.logout_rounded,
+      etiket: 'Çıkış',
+      onTap: _isSaving ? () {} : _cikisYap,
+    );
+
+    if (_isLoading || _user == null) {
+      return SekmeIskeleti(
+        baslik: 'Hesabım',
+        eylemler: [cikis],
+        binenKart: _isLoading
+            ? const SizedBox(
+                height: 96, child: Center(child: CircularProgressIndicator()))
+            : const BosDurum(
+                ikon: Icons.cloud_off_rounded,
+                baslik: 'Profil yüklenemedi',
+                aciklama: 'İnternet bağlantınızı kontrol edip tekrar deneyin.',
+              ),
+      );
+    }
+
+    final u = _user!;
+    return SekmeIskeleti(
+      baslik: 'Hesabım',
+      aciklama: 'Bilgileriniz, tercihleriniz ve yasal metinler.',
+      eylemler: [cikis],
+      binenKart: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: AppColors.primaryLight,
+            child: Text(
+              u.name.isNotEmpty ? AppHelpers.buyukHarf(u.name[0]) : '?',
+              style: AppTextStyles.headingLarge
+                  .copyWith(color: AppColors.primary),
             ),
-          IconButton(
-            onPressed: _isSaving ? null : _cikisYap,
-            icon: const Icon(Icons.logout_rounded),
-            tooltip: 'Çıkış Yap',
           ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(u.fullName,
+                    style: AppTextStyles.headingMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                Text(u.email,
+                    style: AppTextStyles.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          if (!_isEditing)
+            TextButton(
+              onPressed: _startEditing,
+              child: const Text('Düzenle'),
+            ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _user == null
-          ? const Center(child: Text('Profil bilgileri yüklenemedi.'))
-          : SingleChildScrollView(
-        padding: const EdgeInsets.all(AppConstants.paddingL),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // ── Avatar ──
-                  Center(
-                    child: CircleAvatar(
-                      radius: 48,
-                      backgroundColor:
-                      AppColors.primary.withValues(alpha: 0.1),
-                      child: Text(
-                        _user!.name.isNotEmpty
-                            ? AppHelpers.buyukHarf(_user!.name[0])
-                            : '?',
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Text(_user!.fullName,
-                        style: AppTextStyles.headingLarge),
-                  ),
-                  Center(
-                    child: Text(_user!.email,
-                        style: AppTextStyles.bodySmall
-                            .copyWith(color: AppColors.textMuted)),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // ── Form Alanları ──
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          controller: _nameController,
-                          enabled: _isEditing,
-                          textCapitalization:
-                          TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'İsim',
-                            prefixIcon: Icon(Icons.person_outline),
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (v) =>
-                          v == null || v.trim().isEmpty
-                              ? 'Gerekli'
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _surnameController,
-                          enabled: _isEditing,
-                          textCapitalization:
-                          TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Soyisim',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (v) =>
-                          v == null || v.trim().isEmpty
-                              ? 'Gerekli'
-                              : null,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  TextFormField(
-                    controller: _phoneController,
-                    enabled: _isEditing,
-                    keyboardType: TextInputType.phone,
-                    maxLength: 11,
-                    decoration: const InputDecoration(
-                      labelText: 'Telefon',
-                      prefixIcon: Icon(Icons.phone_outlined),
-                      counterText: '',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) {
-                        return 'Gerekli';
-                      }
-                      if (v.length < 10) return 'Geçersiz numara';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Email (değiştirilemez, bilgi amaçlı)
-                  TextFormField(
-                    initialValue: _user!.email,
-                    enabled: false,
-                    decoration: const InputDecoration(
-                      labelText: 'E-posta (değiştirilemez)',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // ── Aksiyon Butonları ──
-                  if (_isEditing) ...[
-                    PrimaryButton(
-                      label: 'Kaydet',
-                      icon: Icons.save_rounded,
-                      isLoading: _isSaving,
-                      onTap: _isSaving ? null : _save,
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _isSaving ? null : _cancelEditing,
-                      child: const Text('İptal'),
-                    ),
-                  ] else ...[
-                    OutlinedButton.icon(
-                      onPressed: _goToChangePassword,
-                      icon: const Icon(Icons.lock_outline),
-                      label: const Text('Şifre Değiştir'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 14),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // ── Kampanya iletişimi onayı (isteğe bağlı) ──
-                    // Uygulamadaki tek açık rıza. Kiralama rızaya
-                    // dayanmadığı için anahtar kapalıyken hiçbir işlev
-                    // kısıtlanmaz; alt yazı bunu açıkça söyler.
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    Text('Kampanya İletişimi', style: AppTextStyles.labelMedium),
-                    const SizedBox(height: 4),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _user!.kampanyaOnayi,
-                      onChanged: _isSaving ? null : _toggleKampanyaOnayi,
-                      title: Text('SMS ve WhatsApp ile kampanya ve fırsatlar',
-                          style: AppTextStyles.bodyMedium),
-                      subtitle: Text(
-                        _user!.kampanyaOnayi
-                            ? LegalTexts.kampanyaProfilAcik
-                            : LegalTexts.kampanyaProfilKapali,
-                        style: AppTextStyles.caption
-                            .copyWith(color: AppColors.textMuted),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // ── Yasal metinler ──
-                    _YasalBaglanti(
-                      etiket: 'Aydınlatma Metni',
-                      ekran: LegalDocumentScreen.aydinlatma(),
-                    ),
-                    _YasalBaglanti(
-                      etiket: 'Açık Rıza Metni (Kampanya İletişimi)',
-                      ekran: LegalDocumentScreen.acikRiza(),
-                    ),
-                    _YasalBaglanti(
-                      etiket: 'Gizlilik Politikası',
-                      ekran: LegalDocumentScreen.gizlilik(),
-                    ),
-                    _YasalBaglanti(
-                      etiket: 'Kullanım Koşulları',
-                      ekran: LegalDocumentScreen.kullanimKosullari(),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // ── Hesap silme (KVKK m.7) ──
-                    // Açıklama LegalTexts'ten gelir: aydınlatma metninin
-                    // 6. maddesi ile aynı kapsamı söyler.
-                    const Divider(),
-                    const SizedBox(height: 8),
-                    Text(
-                      LegalTexts.hesapSilmeBilgisi,
-                      style: AppTextStyles.caption
-                          .copyWith(color: AppColors.textMuted),
-                    ),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _isSaving ? null : _deleteAccount,
-                      icon: const Icon(Icons.delete_forever_outlined),
-                      label: const Text('Hesabımı Sil'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        side: BorderSide(color: AppColors.error),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 32),
-                ],
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+          sliver: SliverList.list(children: [
+            if (_isEditing) _duzenlemeFormu() else _bilgiler(u),
+            const SizedBox(height: 24),
+            MenuGrubu(baslik: 'Güvenlik', satirlar: [
+              MenuSatiri(
+                ikon: Icons.lock_outline_rounded,
+                baslik: 'Şifre Değiştir',
+                onTap: _goToChangePassword,
               ),
+            ]),
+            const SizedBox(height: 24),
+
+            // ── Kampanya iletişimi onayı (isteğe bağlı) ──
+            // Uygulamadaki tek açık rıza. Kiralama rızaya dayanmadığı
+            // için anahtar kapalıyken hiçbir işlev kısıtlanmaz; alt yazı
+            // bunu açıkça söyler.
+            MenuGrubu(baslik: 'İletişim Tercihleri', satirlar: [
+              MenuSatiri(
+                ikon: Icons.campaign_outlined,
+                baslik: 'SMS ve WhatsApp ile kampanyalar',
+                altBaslik: u.kampanyaOnayi
+                    ? LegalTexts.kampanyaProfilAcik
+                    : LegalTexts.kampanyaProfilKapali,
+                sag: Switch(
+                  value: u.kampanyaOnayi,
+                  onChanged: _isSaving ? null : _toggleKampanyaOnayi,
+                ),
+              ),
+            ]),
+            const SizedBox(height: 24),
+            const DestekGrubu(),
+            const SizedBox(height: 24),
+            YasalGrup(satirlar: [
+              YasalGrup.aydinlatma(context),
+              YasalGrup.acikRiza(context),
+              YasalGrup.gizlilik(context),
+              YasalGrup.kullanim(context),
+              YasalGrup.gorselKaynaklari(context),
+            ]),
+            const SizedBox(height: 24),
+
+            // ── Hesap silme (KVKK m.7) ──
+            // Açıklama LegalTexts'ten gelir: aydınlatma metninin
+            // 6. maddesi ile aynı kapsamı söyler.
+            Text(LegalTexts.hesapSilmeBilgisi, style: AppTextStyles.caption),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: 'Hesabımı Sil',
+              icon: Icons.delete_outline_rounded,
+              variant: PrimaryButtonVariant.tehlike,
+              height: 50,
+              onTap: _isSaving ? null : _deleteAccount,
             ),
-          ),
+          ]),
         ),
-      ),
+      ],
     );
   }
-}
-// ── Yasal metin bağlantı satırı ─────────────────────────────────────
-class _YasalBaglanti extends StatelessWidget {
-  final String etiket;
-  final LegalDocumentScreen ekran;
 
-  const _YasalBaglanti({required this.etiket, required this.ekran});
+  Widget _bilgiler(AppUser u) {
+    return MenuGrubu(baslik: 'Kişisel Bilgiler', satirlar: [
+      MenuSatiri(
+          ikon: Icons.person_outline_rounded,
+          baslik: u.fullName,
+          altBaslik: 'Ad soyad'),
+      MenuSatiri(
+          ikon: Icons.phone_iphone_rounded,
+          baslik: u.phone.isEmpty ? '—' : u.phone,
+          altBaslik: 'Cep telefonu'),
+      MenuSatiri(
+          ikon: Icons.mail_outline_rounded,
+          baslik: u.email,
+          altBaslik: 'E-posta (değiştirilemez)'),
+    ]);
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => LegalDocumentScreen.ac(context, ekran),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
+  Widget _duzenlemeFormu() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: Tasarim.kart(),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(Icons.description_outlined,
-                size: 18, color: AppColors.textMuted),
-            const SizedBox(width: 12),
-            Expanded(child: Text(etiket, style: AppTextStyles.bodyMedium)),
-            Icon(Icons.arrow_forward_ios,
-                size: 14, color: AppColors.textMuted),
+            Text('Bilgileri düzenle', style: AppTextStyles.headingMedium),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Ad',
+                      prefixIcon: Icon(Icons.person_outline_rounded),
+                    ),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Gerekli' : null,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextFormField(
+                    controller: _surnameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(labelText: 'Soyad'),
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Gerekli' : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              maxLength: 11,
+              decoration: const InputDecoration(
+                labelText: 'Cep telefonu',
+                prefixIcon: Icon(Icons.phone_iphone_rounded),
+                counterText: '',
+              ),
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) return 'Gerekli';
+                if (v.length < 10) return 'Geçersiz numara';
+                return null;
+              },
+            ),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Kaydet',
+              isLoading: _isSaving,
+              onTap: _isSaving ? null : _save,
+            ),
+            const SizedBox(height: 10),
+            PrimaryButton(
+              label: 'Vazgeç',
+              variant: PrimaryButtonVariant.outlined,
+              height: 50,
+              onTap: _isSaving ? null : _cancelEditing,
+            ),
           ],
         ),
       ),
